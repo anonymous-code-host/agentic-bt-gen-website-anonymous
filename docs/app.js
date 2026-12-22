@@ -1035,6 +1035,7 @@ function renderBaselineModel() {
 
 const TABS = {
   overview: ['abstract', 'method', 'headline'],
+  walkthrough: ['walkthrough'],
   setup: ['setup', 'contract', 'baseline'],
   results: ['results', 'ooc'],
   demos: ['video', 'live'],

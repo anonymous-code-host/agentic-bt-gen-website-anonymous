@@ -14,6 +14,7 @@
       <a class="topbar__title" href="#top">Contract-Grounded BT Synthesis</a>
       <div class="topbar__links">
         <a href="#overview" data-tab-link="overview">Overview</a>
+        <a href="#walkthrough" data-tab-link="walkthrough">Video</a>
         <a href="#setup" data-tab-link="setup">Setup</a>
         <a href="#results" data-tab-link="results">Results</a>
         <a href="#demos" data-tab-link="demos">Demos</a>
@@ -49,7 +50,7 @@
         This makes deployment brittle when an operator does not know which skills the robot can execute, how those skills are parameterized, or how the robot runtime software constrains valid BT structure.
         This paper proposes a contract-grounded BT synthesis architecture in which a coding agent queries a robot-side Model Context Protocol (MCP) server to retrieve an explicit contract consisting of a skill library, permitted BT operators, and optional BT composition templates, before synthesizing a BT for validation and execution.
         Non-expert operators therefore issue NL commands without knowledge of robot implementation details.
-        We evaluate two LLMs, a closed model (Sonnet 5, with Sonnet 4.6 on hardware) and a smaller open-source model (Gemma4:31b), across 100 simulated tasks in PyRoboSim and 14 tasks on a physical Husarion Panther robot and we compare against a hybrid symbolic-LLM baseline on control tasks it is built to solve and on test tasks outside its scope, including tasks whose world changes during execution.
+        We evaluate two LLMs, a closed model (Sonnet 5) and a smaller open-source model (Gemma4:31b), across 100 simulated tasks in PyRoboSim and 14 tasks on a physical Husarion Panther robot and we compare against a hybrid symbolic-LLM baseline on control tasks it is built to solve and on test tasks outside its scope, including tasks whose world changes during execution.
         Results show that the contract is sufficient to synthesize valid BTs and that composition templates raise simulated task success by 30.1 (Sonnet) and 46.5 (Gemma) points.
         The hybrid baseline matches or exceeds our method on control tasks, but drops to 16.7% and 15.3% on test tasks, where ours holds 69.3% and 61.3%.
         The architecture transfers to physical hardware running a Nav2 stack opaque to both operator and agent.
@@ -464,6 +465,13 @@
           </article>
         </div>
       </div>
+    </section>
+
+    <!-- ─── SUBMISSION VIDEO ─────────────────────────────────────────────────── -->
+    <section class="content-section" id="walkthrough">
+      <h2 class="section-title">Video</h2>
+      <p class="section-lede">A short video summary of the paper.</p>
+      <p class="pending-note"><strong>Coming soon!</strong></p>
     </section>
 
     <!-- ─── OOC10 ────────────────────────────────────────────────────────────── -->
