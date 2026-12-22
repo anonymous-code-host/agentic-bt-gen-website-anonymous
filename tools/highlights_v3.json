@@ -1,0 +1,134 @@
+[
+ {
+  "key": "s01_sonnet_mcore",
+  "cell": "suite100_s_sonnet_mcore",
+  "run": "run05",
+  "task_id": "s01_bread_table"
+ },
+ {
+  "key": "s01_sonnet_obtea",
+  "cell": "suite100_s_sonnet_obtea",
+  "run": "run05",
+  "task_id": "s01_bread_table"
+ },
+ {
+  "key": "r20_sonnet_mcore",
+  "cell": "suite100_r_sonnet_mcore",
+  "run": "run05",
+  "task_id": "r20_snacks_table_taken_to_fridge"
+ },
+ {
+  "key": "r20_sonnet_obtea",
+  "cell": "suite100_r_sonnet_obtea",
+  "run": "run05",
+  "task_id": "r20_snacks_table_taken_to_fridge"
+ },
+ {
+  "key": "r11_sonnet_mcore",
+  "cell": "suite100_r_sonnet_mcore",
+  "run": "run05",
+  "task_id": "r11_butter_into_fridge_shuts_while_carrying"
+ },
+ {
+  "key": "r11_sonnet_obtea",
+  "cell": "suite100_r_sonnet_obtea",
+  "run": "run05",
+  "task_id": "r11_butter_into_fridge_shuts_while_carrying"
+ },
+ {
+  "key": "l11_sonnet_mcore",
+  "cell": "suite100_l_sonnet_mcore",
+  "run": "run05",
+  "task_id": "l11_soda_table_then_desk_end_kitchen"
+ },
+ {
+  "key": "l11_sonnet_obtea",
+  "cell": "suite100_l_sonnet_obtea",
+  "run": "run05",
+  "task_id": "l11_soda_table_then_desk_end_kitchen"
+ },
+ {
+  "key": "p16_sonnet_mcore",
+  "cell": "suite100_p_sonnet_mcore",
+  "run": "run05",
+  "task_id": "p16_butter_pantry_to_desk_else_table"
+ },
+ {
+  "key": "p16_sonnet_obtea",
+  "cell": "suite100_p_sonnet_obtea",
+  "run": "run05",
+  "task_id": "p16_butter_pantry_to_desk_else_table"
+ },
+ {
+  "key": "s16_sonnet_mcore",
+  "cell": "suite100_s_sonnet_mcore",
+  "run": "run05",
+  "task_id": "s16_bread_with_soda"
+ },
+ {
+  "key": "s16_sonnet_obtea",
+  "cell": "suite100_s_sonnet_obtea",
+  "run": "run05",
+  "task_id": "s16_bread_with_soda"
+ },
+ {
+  "key": "r08_sonnet_mcore",
+  "cell": "suite100_r_sonnet_mcore",
+  "run": "run05",
+  "task_id": "r08_snacks_into_pantry_shuts_early"
+ },
+ {
+  "key": "r08_sonnet_b1",
+  "cell": "suite100_r_sonnet_b1",
+  "run": "run05",
+  "task_id": "r08_snacks_into_pantry_shuts_early"
+ },
+ {
+  "key": "s10_sonnet_mcore",
+  "cell": "suite100_s_sonnet_mcore",
+  "run": "run05",
+  "task_id": "s10_soda_table_end_closet"
+ },
+ {
+  "key": "s10_sonnet_b1",
+  "cell": "suite100_s_sonnet_b1",
+  "run": "run05",
+  "task_id": "s10_soda_table_end_closet"
+ },
+ {
+  "key": "r11_gemma_mcore",
+  "cell": "suite100_r_gemma_mcore",
+  "run": "run05",
+  "task_id": "r11_butter_into_fridge_shuts_while_carrying"
+ },
+ {
+  "key": "p14_gemma_mcore",
+  "cell": "suite100_p_gemma_mcore",
+  "run": "run05",
+  "task_id": "p14_snacks_fridge_to_desk_else_table"
+ },
+ {
+  "key": "p05_sonnet_mcore",
+  "cell": "suite100_p_sonnet_mcore",
+  "run": "run05",
+  "task_id": "p05_butter_hold_kitchen_or_dining"
+ },
+ {
+  "key": "p05_sonnet_obtea",
+  "cell": "suite100_p_sonnet_obtea",
+  "run": "run05",
+  "task_id": "p05_butter_hold_kitchen_or_dining"
+ },
+ {
+  "key": "r09_sonnet_mcore",
+  "cell": "suite100_r_sonnet_mcore",
+  "run": "run05",
+  "task_id": "r09_bread_soda_table_put_back"
+ },
+ {
+  "key": "r09_sonnet_obtea",
+  "cell": "suite100_r_sonnet_obtea",
+  "run": "run05",
+  "task_id": "r09_bread_soda_table_put_back"
+ }
+]

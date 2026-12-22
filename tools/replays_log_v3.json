@@ -1,0 +1,654 @@
+[
+ {
+  "key": "s01_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 56,
+    "same_seed": true
+   }
+  ],
+  "frames": 84,
+  "node_count": 41
+ },
+ {
+  "key": "s01_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 66,
+    "same_seed": true
+   }
+  ],
+  "frames": 96,
+  "node_count": 260
+ },
+ {
+  "key": "r20_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": [
+    "take_snacks"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": [
+      "take_snacks"
+     ]
+    },
+    "matched": true,
+    "ticks": 75,
+    "same_seed": true
+   }
+  ],
+  "frames": 104,
+  "node_count": 38
+ },
+ {
+  "key": "r20_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "TIMEOUT",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": [
+    "take_snacks"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "TIMEOUT",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": [
+      "take_snacks"
+     ]
+    },
+    "matched": true,
+    "ticks": 703,
+    "same_seed": true
+   }
+  ],
+  "frames": 927,
+  "node_count": 260
+ },
+ {
+  "key": "r11_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": [
+    "shut_fridge"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": [
+      "shut_fridge"
+     ]
+    },
+    "matched": true,
+    "ticks": 150,
+    "same_seed": true
+   }
+  ],
+  "frames": 183,
+  "node_count": 54
+ },
+ {
+  "key": "r11_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "FAILURE",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": "selector #1.sequence #2.butter on fridge",
+   "events_fired": [
+    "shut_fridge"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "FAILURE",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": "selector #1.sequence #2.butter on fridge",
+     "events_fired": [
+      "shut_fridge"
+     ]
+    },
+    "matched": true,
+    "ticks": 134,
+    "same_seed": true
+   }
+  ],
+  "frames": 170,
+  "node_count": 624
+ },
+ {
+  "key": "l11_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 119,
+    "same_seed": true
+   }
+  ],
+  "frames": 150,
+  "node_count": 49
+ },
+ {
+  "key": "l11_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 149,
+    "same_seed": true
+   }
+  ],
+  "frames": 184,
+  "node_count": 259
+ },
+ {
+  "key": "p16_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 50,
+    "same_seed": true
+   }
+  ],
+  "frames": 78,
+  "node_count": 38
+ },
+ {
+  "key": "p16_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 153,
+    "same_seed": true
+   }
+  ],
+  "frames": 189,
+  "node_count": 257
+ },
+ {
+  "key": "s16_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 115,
+    "same_seed": true
+   }
+  ],
+  "frames": 146,
+  "node_count": 60
+ },
+ {
+  "key": "s16_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 241,
+    "same_seed": true
+   }
+  ],
+  "frames": 506,
+  "node_count": 22719
+ },
+ {
+  "key": "r08_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": [
+    "shut_pantry"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": [
+      "shut_pantry"
+     ]
+    },
+    "matched": true,
+    "ticks": 202,
+    "same_seed": true
+   }
+  ],
+  "frames": 237,
+  "node_count": 56
+ },
+ {
+  "key": "r08_sonnet_b1",
+  "matched": true,
+  "want": {
+   "exec_status": "FAILURE",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": "main.retry_ensure_pantry_open_initial.ensure_pantry_open_initial.check_pantry_open_initial",
+   "events_fired": [
+    "shut_pantry"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "FAILURE",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": "main.retry_ensure_pantry_open_initial.ensure_pantry_open_initial.check_pantry_open_initial",
+     "events_fired": [
+      "shut_pantry"
+     ]
+    },
+    "matched": true,
+    "ticks": 57,
+    "same_seed": true
+   }
+  ],
+  "frames": 85,
+  "node_count": 64
+ },
+ {
+  "key": "s10_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 78,
+    "same_seed": true
+   }
+  ],
+  "frames": 107,
+  "node_count": 39
+ },
+ {
+  "key": "s10_sonnet_b1",
+  "matched": true,
+  "want": {
+   "exec_status": "TIMEOUT",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "TIMEOUT",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 700,
+    "same_seed": true
+   }
+  ],
+  "frames": 929,
+  "node_count": 40
+ },
+ {
+  "key": "r11_gemma_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": [
+    "shut_fridge"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": [
+      "shut_fridge"
+     ]
+    },
+    "matched": true,
+    "ticks": 150,
+    "same_seed": true
+   }
+  ],
+  "frames": 183,
+  "node_count": 56
+ },
+ {
+  "key": "p14_gemma_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "TIMEOUT",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "TIMEOUT",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 724,
+    "same_seed": true
+   }
+  ],
+  "frames": 927,
+  "node_count": 44
+ },
+ {
+  "key": "p05_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 82,
+    "same_seed": true
+   }
+  ],
+  "frames": 111,
+  "node_count": 38
+ },
+ {
+  "key": "p05_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": []
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": []
+    },
+    "matched": true,
+    "ticks": 150,
+    "same_seed": true
+   }
+  ],
+  "frames": 186,
+  "node_count": 229
+ },
+ {
+  "key": "r09_sonnet_mcore",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": false,
+   "success": false,
+   "failed_node": null,
+   "events_fired": [
+    "put_back_bread"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": false,
+     "success": false,
+     "failed_node": null,
+     "events_fired": [
+      "put_back_bread"
+     ]
+    },
+    "matched": true,
+    "ticks": 105,
+    "same_seed": true
+   }
+  ],
+  "frames": 135,
+  "node_count": 82
+ },
+ {
+  "key": "r09_sonnet_obtea",
+  "matched": true,
+  "want": {
+   "exec_status": "SUCCESS",
+   "goal_satisfied": true,
+   "success": true,
+   "failed_node": null,
+   "events_fired": [
+    "put_back_bread"
+   ]
+  },
+  "attempts": [
+   {
+    "attempt": 1,
+    "got": {
+     "exec_status": "SUCCESS",
+     "goal_satisfied": true,
+     "success": true,
+     "failed_node": null,
+     "events_fired": [
+      "put_back_bread"
+     ]
+    },
+    "matched": true,
+    "ticks": 110,
+    "same_seed": true
+   }
+  ],
+  "frames": 163,
+  "node_count": 14009
+ }
+]

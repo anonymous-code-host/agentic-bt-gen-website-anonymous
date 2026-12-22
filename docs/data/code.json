@@ -1,0 +1,19 @@
+{
+  "mb": 0.4,
+  "files": 172,
+  "sha256": "88f099a8d23422f5ac1e84205e93caebda8e1664b1dfc4f1f1a2f18a51505d14",
+  "repos": [
+    {
+      "name": "bt-eval-harness",
+      "files": 115
+    },
+    {
+      "name": "pyrobosim-bt-sim-runtime",
+      "files": 40
+    },
+    {
+      "name": "bt-mcp-server",
+      "files": 16
+    }
+  ]
+}

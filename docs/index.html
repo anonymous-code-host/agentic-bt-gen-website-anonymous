@@ -3,27 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Contract-Grounded Behavior Tree Synthesis</title>
-  <meta name="description" content="Supplementary material: contracts, generated behavior trees, execution reports and live replays for Contract-Grounded Behavior Tree Synthesis.">
+  <title>Contract-Grounded Behavior Tree Synthesis via Coding Agents</title>
+  <meta name="description" content="Supplementary material: contracts, generated behavior trees, execution reports and live replays for Contract-Grounded Behavior Tree Synthesis via Coding Agents.">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 
-  <nav class="topbar" id="topbar" aria-label="Sections">
+  <nav class="topbar is-visible" id="topbar" aria-label="Sections">
     <div class="topbar__inner">
       <a class="topbar__title" href="#top">Contract-Grounded BT Synthesis</a>
       <div class="topbar__links">
-        <a href="#abstract">Abstract</a>
-        <a href="#method">Method</a>
-        <a href="#mcp-interface">MCP Interface</a>
-        <a href="#setup">Experimental Setup</a>
-        <a href="#contract">Robot Contract</a>
-        <a href="#video">Robot Demo</a>
-        <a href="#results">Results</a>
-        <a href="#live">Live Execution</a>
-        <a href="#explorer">BT Explorer</a>
-        <a href="#ooc">OOC10</a>
-        <a href="#bibtex">BibTeX</a>
+        <a href="#overview" data-tab-link="overview">Overview</a>
+        <a href="#setup" data-tab-link="setup">Setup</a>
+        <a href="#results" data-tab-link="results">Results</a>
+        <a href="#demos" data-tab-link="demos">Demos</a>
+        <a href="#explorer" data-tab-link="explorer">BT Explorer</a>
+        <a href="#code" data-tab-link="code">Code &amp; Data</a>
       </div>
     </div>
   </nav>
@@ -31,32 +26,20 @@
   <main class="page">
 
     <section class="hero-section" id="top">
-      <h1 class="hero-section__title">Contract-Grounded Behavior Tree Synthesis</h1>
+      <h1 class="hero-section__title">Contract-Grounded Behavior Tree Synthesis<br>via Coding Agents</h1>
       <p class="hero-section__authors">Anonymous Authors</p>
       <p class="hero-section__affil">Anonymous Institution</p>
-      <nav class="hero-section__links" aria-label="Sections">
+      <nav class="hero-section__links" aria-label="Paper and downloads">
         <div class="nav-row">
           <a class="pill-link" href="#" aria-disabled="true">Paper (under review)</a>
-          <a class="pill-link" href="./data/experimental_data.zip" download>Data (zip, 13.1 MB)</a>
+          <a class="pill-link" href="./data/code.zip" download>Code (zip<span data-code="mb"></span>)</a>
+          <a class="pill-link" href="./data/experimental_data.zip" download>Data (zip<span data-download="mb"></span>)</a>
           <a class="pill-link" href="#bibtex">BibTeX</a>
-        </div>
-        <div class="nav-row">
-          <a class="pill-link" href="#abstract">Abstract</a>
-          <a class="pill-link" href="#method">Method</a>
-          <a class="pill-link" href="#mcp-interface">MCP Interface</a>
-          <a class="pill-link" href="#contract">Robot Contract</a>
-        </div>
-        <div class="nav-row">
-          <a class="pill-link" href="#setup">Experimental Setup</a>
-          <a class="pill-link" href="#video">Robot Demo</a>
-          <a class="pill-link" href="#results">Results</a>
-          <a class="pill-link" href="#live">Live Execution</a>
-          <a class="pill-link" href="#explorer">BT Explorer</a>
-          <a class="pill-link" href="#ooc">Out-of-Contract (OOC10)</a>
         </div>
       </nav>
     </section>
 
+    <div class="split">
     <!-- ─── ABSTRACT ─────────────────────────────────────────────────────────── -->
     <section class="content-section" id="abstract">
       <h2 class="section-title">Abstract</h2>
@@ -66,8 +49,9 @@
         This makes deployment brittle when an operator does not know which skills the robot can execute, how those skills are parameterized, or how the robot runtime software constrains valid BT structure.
         This paper proposes a contract-grounded BT synthesis architecture in which a coding agent queries a robot-side Model Context Protocol (MCP) server to retrieve an explicit contract consisting of a skill library, permitted BT operators, and optional BT composition templates, before synthesizing a BT for validation and execution.
         Non-expert operators therefore issue NL commands without knowledge of robot implementation details.
-        We evaluate two LLMs, a closed model (Sonnet 5) and a smaller open-source model (Gemma4:31b), across 155 simulated tasks in PyRoboSim and 14 tasks on a physical Husarion Panther robot and we compare against a hybrid symbolic-LLM baseline under correct, stale, and incomplete symbolic world models.
-        Results show that the contract is sufficient to synthesize valid BTs and achieve high task success, that composition templates recover 16 to 26 points of success for both LLMs, and that the hybrid baseline, strong when its world model is correct, solves none of the twenty tasks whose world model is stale or incomplete.
+        We evaluate two LLMs, a closed model (Sonnet 5, with Sonnet 4.6 on hardware) and a smaller open-source model (Gemma4:31b), across 100 simulated tasks in PyRoboSim and 14 tasks on a physical Husarion Panther robot and we compare against a hybrid symbolic-LLM baseline on control tasks it is built to solve and on test tasks outside its scope, including tasks whose world changes during execution.
+        Results show that the contract is sufficient to synthesize valid BTs and that composition templates raise simulated task success by 30.1 (Sonnet) and 46.5 (Gemma) points.
+        The hybrid baseline matches or exceeds our method on control tasks, but drops to 16.7% and 15.3% on test tasks, where ours holds 69.3% and 61.3%.
         The architecture transfers to physical hardware running a Nav2 stack opaque to both operator and agent.
       </p>
     </section>
@@ -119,27 +103,25 @@
           </div>
           <p class="method-def__desc">
             An LLM maps the instruction to a first-order-logic goal, and an optimal
-            backward-chaining expansion compiles the BT. It is given the object locations,
-            which it cannot plan without.
+            backward-chaining expansion compiles the BT. It is given no object locations
+            and searches for objects at runtime; see its
+            <a href="#baseline">action model</a>.
           </p>
         </div>
       </div>
       <p class="table-note">
-        On Core60, Lang50 and Hard15, 𝒞 and 𝒞∖ℛ receive only the world <em>vocabulary</em>:
-        entity names, with no placements. LLM-OBTEA receives the object–location relationships.
-        Prior30 is built to test that dependence.
+        All three methods receive the same world <em>vocabulary</em>: entity names, with no
+        placements.
       </p>
     </section>
+    </div>
 
-    <!-- ─── MCP INTERFACE ────────────────────────────────────────────────────── -->
-    <section class="content-section" id="mcp-interface">
-      <h2 class="section-title">MCP Interface</h2>
-      <p class="section-lede">
-        The agent reaches the robot only through these MCP tools. It has no access to backend
-        source code, low-level robot APIs, ROS nodes or execution internals. Tool names are as
-        served by the robot, with the name used in the paper beneath each.
-      </p>
-      <div class="mcp-tool-list" id="mcpTools"><div class="muted-note">Loading…</div></div>
+    <section class="content-section content-section--wide" id="headline">
+      <h2 class="section-title">Main result</h2>
+      <figure class="results-figure">
+        <img src="./suite100_outcomes.svg" alt="Stacked bars for each suite (Preference, Search, Reactive, Long-Horizon), method (LLM-OBTEA, contract without rootstocks, full contract) and split (control, test), for Sonnet 5 and Gemma4:31b: the percent of task-runs ending in success, goal mismatch, runtime failure or never valid, with Valid@1 beside each method.">
+        <figcaption>PyRoboSim Suite100 success rates over 10 runs, for control tasks and test tasks. <a href="#results">Full results and hardware table</a>.</figcaption>
+      </figure>
     </section>
 
     <!-- ─── EXPERIMENTAL SETUP ───────────────────────────────────────────────── -->
@@ -150,62 +132,88 @@
       </p>
       <ol class="question-list">
         <li><span class="q">Q1:</span><span><strong>Contract grounding.</strong> Does the proposed skill contract expose the grounding information needed for valid BT synthesis?</span></li>
-        <li><span class="q">Q2:</span><span><strong>Composition priors.</strong> How do rootstock templates affect task success across task archetypes, language variations, and tasks the rootstocks are not designed for?</span></li>
-        <li><span class="q">Q3:</span><span><strong>Dependence on an authored world model.</strong> How does comparative methods' task success depend on a symbolic world model supplied before execution, and what does each method require the runtime to publish?</span></li>
+        <li><span class="q">Q2:</span><span><strong>Composition priors.</strong> How do rootstock templates affect task success?</span></li>
+        <li><span class="q">Q3:</span><span><strong>Baseline comparison.</strong> How does task success compare with a hybrid symbolic-LLM baseline method on <em>control</em> tasks, which its goal language and action model can express, and on <em>test</em> tasks, which they cannot?</span></li>
         <li><span class="q">Q4:</span><span><strong>Physical deployment.</strong> Does the contract support deployable BT synthesis on a physical robot running an opaque Nav2 stack with complex ROS2 data interactions?</span></li>
       </ol>
       <p class="section-lede">
         Q1–Q3 are evaluated in simulation, with Q3 as the comparison against prior hybrid
-        symbolic–LLM work; Q4 is evaluated on hardware.
+        symbolic-LLM work; Q4 is evaluated on hardware.
       </p>
 
       <figure class="setup-figure">
         <img src="./pyrobosim_world.png" alt="The PyRoboSim world: five rooms (dining, kitchen, office, trash, closet) joined by hallways, with a table, desk, fridge, pantry, bin, dumpster and charger." loading="lazy">
         <figcaption>The PyRoboSim world. The agent is given the names of its rooms, locations and
-        objects (see <a href="#contract">World Vocabulary</a>) but never where anything is.</figcaption>
+        objects (see <a href="#contract">World Vocabulary</a>) but never where an object is.</figcaption>
       </figure>
 
-      <h3 class="subsection-title">Task suites</h3>
+      <h3 class="subsection-title">Suite100</h3>
+      <p class="section-lede">
+        Four suites of 25 tasks each, all in one PyRoboSim world. Each suite is split by what the
+        hybrid baseline, LLM-OBTEA, can express: tasks 1–10 are <em>control</em> tasks, which it
+        can, and tasks 11–25 are <em>test</em> tasks, which it cannot. In Preference, Search and
+        Long-Horizon, a task is control if one goal captures the whole command. In Reactive every
+        task has a valid goal, so a task is control if the baseline's own rules can recover from
+        the change.
+      </p>
       <div class="suite-grid">
         <div class="suite-card">
-          <div class="suite-card__head"><span class="suite-card__name">Core60</span><span class="suite-card__n">60 tasks</span></div>
-          <p>Structured composition: 12 tasks of each archetype: sequential pick, selector search, search-and-place, pick-and-return, and pick-and-place.</p>
+          <div class="suite-card__head"><span class="suite-card__name">Preference</span><span class="suite-card__n">25 tasks</span></div>
+          <p>Offers alternatives or sets a condition.</p>
+          <p><strong>Example control task:</strong> “Place the soda on the table or the desk.”</p>
+          <p><strong>Example test task:</strong> “Move the snacks to the desk if they are in the fridge, or to the table if they are anywhere else.” The destination depends on where the snacks are found.</p>
         </div>
         <div class="suite-card">
-          <div class="suite-card__head"><span class="suite-card__name">Lang50</span><span class="suite-card__n">50 tasks</span></div>
-          <p>Core60 tasks rephrased, with the task's meaning unchanged: paraphrase (10), lexical substitution (20), clause reordering (10), constraint wording (10).</p>
+          <div class="suite-card__head"><span class="suite-card__name">Search</span><span class="suite-card__n">25 tasks</span></div>
+          <p>Asks for objects whose locations are unknown.</p>
+          <p><strong>Example control task:</strong> “Find the bread and place it on the table.”</p>
+          <p><strong>Example test task:</strong> “Place the bread wherever the soda is.” The destination cannot be named until the robot finds the soda.</p>
         </div>
         <div class="suite-card">
-          <div class="suite-card__head"><span class="suite-card__name">Hard15</span><span class="suite-card__n">15 tasks</span></div>
-          <p>Structural depth: nested search, conditional placement, a container opened and closed around a step, multi-phase missions, ordered constraints, retry recovery and negation. No rootstock was written for these.</p>
+          <div class="suite-card__head"><span class="suite-card__name">Reactive</span><span class="suite-card__n">25 tasks</span></div>
+          <p>Changes the world once during the run, by shutting a container or moving an object.</p>
+          <p><strong>Example control task:</strong> “Find the butter and place it on the table,” but the fridge shuts right after the robot opens it. Opening it again is enough.</p>
+          <p><strong>Example test task:</strong> “Put the butter in the fridge and close the fridge,” but the fridge shuts while the robot is carrying the butter. The robot must put the butter down elsewhere to free its hand and reopen the fridge.</p>
         </div>
         <div class="suite-card">
-          <div class="suite-card__head"><span class="suite-card__name">Prior30</span><span class="suite-card__n">30 tasks</span></div>
-          <p>The same world throughout; only the symbolic prior given to LLM-OBTEA varies. Correct (10), stale: 3 of 5 objects asserted where they no longer are (10), incomplete: 2 of 5 objects omitted (10). The contract methods receive no prior.</p>
+          <div class="suite-card__head"><span class="suite-card__name">Long-Horizon</span><span class="suite-card__n">25 tasks</span></div>
+          <p>Chains more steps, mostly on one object.</p>
+          <p><strong>Example control task:</strong> “Put the butter in the fridge, close the fridge and the pantry, then go to the office.”</p>
+          <p><strong>Example test task:</strong> “Bring the soda to the table, then move it to the desk, then go to the kitchen.” The end state does not show whether the soda was ever on the table.</p>
         </div>
         <div class="suite-card">
           <div class="suite-card__head"><span class="suite-card__name">Panther 14</span><span class="suite-card__n">14 tasks · hardware</span></div>
           <p>A Husarion Panther with ROS 2, a precompiled Nav2 stack, YOLO detection and BT.CPP XML: navigation (3), reactive detection (4), track-and-engage (3) and multi-phase missions (4).</p>
         </div>
         <div class="suite-card suite-card--supp">
-          <div class="suite-card__head"><span class="suite-card__name">OOC10</span><span class="suite-card__n">10 prompts · supplementary</span></div>
-          <p>Requests outside the contract, where the correct response is to <em>not</em> submit a BT. Generation only, 𝒞 and LLM-OBTEA. <a href="#ooc">Results</a>.</p>
+          <div class="suite-card__head"><span class="suite-card__name">OOC10</span><span class="suite-card__n">supplementary</span></div>
+          <p>Requests outside the contract. <strong>Coming soon!</strong></p>
         </div>
       </div>
 
+      <h3 class="subsection-title">Simulation runs</h3>
+      <dl class="setup-list">
+        <div><dt>Start state</dt><dd>Each run draws a new start state. The robot starts in a random room, and the bread, butter, soda and snacks each start in the fridge, in the pantry or on the desk. The fridge and pantry start closed, and the robot can pick only objects it has detected.</dd></div>
+        <div><dt>Skill failures</dt><dd>Skills fail at random: a pick succeeds with probability 0.90 and every other skill with probability 0.95.</dd></div>
+        <div><dt>Seeds</dt><dd>Run <em>k</em> of a task uses the same simulator seed for every method and model, so all of them face the same start state and the same random stream of skill failures. Seeds whose start state already meets the goal, or makes the task impossible, are skipped.</dd></div>
+        <div><dt>Objects</dt><dd>In each suite, 20 tasks involve one object and 5 involve up to two.</dd></div>
+        <div><dt>Task checks</dt><dd>Each task was checked with a hand-written reference BT, which had to complete the task. To rule out tasks that a fixed script solves, each reference plan was also replayed without its checks from 20 other start states; no plan succeeded on more than 11.</dd></div>
+        <div><dt>Execution</dt><dd>PyRoboSim with PyTrees and BTs in py_trees' XML format. During execution, condition checks can read four values that the runtime refreshes after every action: the robot's location, the category of the held object, the categories of objects at the robot's location, and the open containers. Each task's time limit is five times its slowest reference run, and at least 90 s.</dd></div>
+      </dl>
+
       <h3 class="subsection-title">Models and repetitions</h3>
       <dl class="setup-list">
-        <div><dt>Models</dt><dd><strong>Sonnet 5</strong>, closed and API-hosted, and <strong>Gemma4:31b</strong>, open-source and served locally with Ollama. Both run as the reasoning model inside Claude Code; LLM-OBTEA calls the model through its Python API.</dd></div>
+        <div><dt>Models</dt><dd><strong>Sonnet 5</strong>, closed and API-hosted, and <strong>Gemma4:31b</strong>, open-source and served locally with Ollama. The physical-robot study used the earlier <strong>Sonnet 4.6</strong> in place of Sonnet 5. The LLM is the reasoning model inside Claude Code; LLM-OBTEA calls the model through its Python API. The LLMs run unseeded, with provider default settings and thinking on.</dd></div>
         <div><dt>Generation</dt><dd>Each task is generated from a forked session in which the contract has already been retrieved, so tasks share the contract context but never each other's.</dd></div>
-        <div><dt>Repetitions</dt><dd>Every cell of [suite × model × method] is synthesized and executed <strong>n = 10</strong> times. The physical-robot study is run once per task, since each trial needs supervised execution.</dd></div>
-        <div><dt>Execution</dt><dd>PyRoboSim with PyTrees, ticked every 100 ms at a realtime factor of 5, with a per-suite time budget of 60 s for Core60 and Lang50, 120 s for Hard15 and 30 s for Prior30.</dd></div>
+        <div><dt>Baseline</dt><dd>LLM-OBTEA runs the original authors' released planner and follows their released prompts, with goals that combine facts using <em>and</em>, <em>or</em> and <em>not</em>. Specific to this domain are the example instructions, in our task style, and the <a href="#baseline">action model</a> of the six PyRoboSim skills, fixed before the tasks were written. Planning is limited to 120 s, and the BT is ticked until its goal holds, no action applies, or the task times out.</dd></div>
+        <div><dt>Repetitions</dt><dd>Every cell of [suite × model × method] is synthesized and executed <strong>n = 10</strong> times; results are the mean and sample standard deviation over runs. The physical-robot study is run once per task, since each trial needs supervised execution.</dd></div>
       </dl>
 
       <h3 class="subsection-title">Metrics</h3>
       <dl class="setup-list">
-        <div><dt>Valid@1</dt><dd>Whether the agent's <em>first</em> submission to the robot passes the contract check: well-formed JSON or BT.CPP XML, permitted operators only, skills only from the library, and type-compatible parameters drawn from the world vocabulary. The agent may dry-run a draft with <code>validate_bt</code> before submitting.</dd></div>
-        <div><dt>Success</dt><dd>Scored on the first submission that passes validation. The tree must terminate with <code>SUCCESS</code> <em>and</em> the final world state must meet the task's goal condition. A tree that times out or returns <code>FAILURE</code> fails even if the goal happens to hold. On hardware, success is judged by supervised observation.</dd></div>
-        <div><dt>Failures</dt><dd>Each failed task-run falls in exactly one category. <strong>Never valid</strong>: no submission passed validation, so nothing ran. <strong>Runtime failure</strong>: the tree reached <code>FAILURE</code>, a timeout or an error. <strong>Goal mismatch</strong>: the tree finished, but the goal does not hold.</dd></div>
+        <div><dt>Valid@1</dt><dd>Whether the agent's <em>first</em> submission to the robot passes the contract check: well-formed XML for its runtime (BT.CPP v4 on hardware, PyTrees in simulation), permitted operators only, skills only from the library, and type-compatible parameters drawn from the world vocabulary. On hardware, where each task is run once, it is a count.</dd></div>
+        <div><dt>Success</dt><dd>Scored on the <em>first</em> BT that passes validation. The tree must terminate successfully <em>and</em> the final world state must meet the task's success condition; a tree that times out or returns failure fails even when the condition holds. Tasks that prescribe an order must also place objects in that order. A task with no valid BT counts as a failure, as does an LLM-OBTEA run that yields no BT, because the LLM gives no usable goal in six attempts or planning exceeds its limit. On hardware, success is judged by supervised observation.</dd></div>
+        <div><dt>Failures</dt><dd>Each failed task-run falls in exactly one category. <strong>Never valid</strong>: no BT passed validation, so nothing ran; for LLM-OBTEA, the run yielded no BT. <strong>Runtime failure</strong>: the tree reached failure, a timeout or an error. <strong>Goal mismatch</strong>: the tree finished, but the goal does not hold.</dd></div>
       </dl>
     </section>
 
@@ -223,6 +231,64 @@
       </div>
       <div class="contract-pane" id="contract-sim"><div class="muted-note">Loading…</div></div>
       <div class="contract-pane" id="contract-hw" hidden><div class="muted-note">Loading…</div></div>
+    </section>
+
+    <!-- ─── BASELINE ACTION MODEL ────────────────────────────────────────────── -->
+    <section class="content-section content-section--wide content-section--fold" id="baseline">
+      <details class="fold" id="baselineFold">
+      <summary class="fold__summary"><span class="fold__title">Baseline action model (LLM-OBTEA)</span>
+        <span class="fold__hint">the planner's entities, predicates and six action schemas</span></summary>
+      <p class="section-lede narrow">
+        LLM-OBTEA plans over a symbolic action model. The model released with the original
+        implementation is written for a cafe robot with a navigate-to-object skill, which
+        PyRoboSim does not have. The baseline here therefore plans over the model below: one
+        action schema for each of the six skills in the robot contract, the same skills our
+        method composes. The planner is given no object locations.
+      </p>
+      <div class="bm-grid" id="bmFacts"><div class="muted-note">Loading…</div></div>
+
+      <h3 class="subsection-title">Action schemas</h3>
+      <p class="table-note narrow">
+        <code>x</code>, <code>y</code> range over places, <code>l</code> over locations,
+        <code>c</code> over containers and <code>o</code>, <code>p</code> over objects.
+        <code>[Open(l)]</code> applies only when <code>l</code> is a container.
+      </p>
+      <div class="table-scroll"><table class="bm-table" id="bmSchemas"></table></div>
+
+      <h3 class="subsection-title">How the model is used</h3>
+      <ul class="bm-notes narrow">
+        <li><strong>Search.</strong> A planner of this kind treats every action as succeeding, so
+          <code>detect(o,l)</code> adds <code>Seen(o,l)</code>. It also deletes
+          <code>Unsearched(o,l)</code>, which the runtime makes true whether or not the object is
+          found. A failed look therefore disables its own rule, and the rule for the next location
+          becomes the one that applies.</li>
+        <li><strong>No start state.</strong> The planner starts from an empty condition set, so it
+          expands every reachable condition set and the tree covers every location. Each rule is
+          checked against the robot's state when the tree is ticked.</li>
+        <li><strong>Mutual exclusion.</strong> The planner rejects a condition set with two
+          <code>RobotNear</code> or two <code>Holding</code> facts and has no other such reasoning.
+          The deletes of the other <code>RobotNear</code> and <code>Holding</code> facts make its
+          validity test reject states no robot can be in. They are false whenever the action
+          applies, so they do not change what the action does.</li>
+        <li><strong>Negation.</strong> A goal may contain <code>~X</code>, which becomes the fact
+          <code>Not X</code>. As in the original implementation's actions, each action adds
+          <code>Not X</code> for a goal fact it makes false and deletes it for one it makes true.</li>
+        <li><strong>Action filter.</strong> As the original implementation's code does, a
+          <code>place(o,l)</code> action is kept only if <code>o</code> is named in the goal and
+          <code>l</code> is an <code>On</code> destination in the goal. Every other action is kept.</li>
+        <li><strong>Costs.</strong> Every action costs 1. Costs only order the rules of the expanded
+          tree, so they set the order in which locations are searched.</li>
+        <li><strong>Goal and budgets.</strong> The LLM writes the goal with <code>&amp;</code>,
+          <code>|</code> and <code>~</code> over the goal predicates, in up to
+          <span id="bmAttempts"></span> attempts with the original feedback messages. The goal is
+          put in disjunctive normal form and the planner is given
+          <span id="bmBudget"></span> s per goal.</li>
+      </ul>
+      <details class="raw-block narrow">
+        <summary id="bmGroundedSummary">All grounded actions</summary>
+        <pre id="bmGrounded" class="pre-code"></pre>
+      </details>
+      </details>
     </section>
 
     <!-- ─── VIDEO ────────────────────────────────────────────────────────────── -->
@@ -260,46 +326,29 @@
     <!-- ─── RESULTS ──────────────────────────────────────────────────────────── -->
     <section class="content-section content-section--wide" id="results">
       <h2 class="section-title">Results</h2>
-      <p class="section-lede narrow">
-        The tables below are those of the paper, mean ± sd over 10 runs. Green, orange and red
-        mark the paper's own shading.
-      </p>
-
-      <h3 class="subsection-title">Table I · PyRoboSim results</h3>
-      <p class="table-note">
-        Indented rows break Success down by Core60 archetype and Lang50 variation. <em>H</em>,
-        <em>W</em>, <em>Nodes</em>: median tree height, width and node count over scored trees;
-        <em>CFR</em>: condition-to-fallback ratio from suite totals. n/a: LLM-OBTEA is grounded by
-        construction.
-      </p>
-      <div class="table-scroll" id="table1"></div>
-
-      <h3 class="subsection-title">Table II · Failure attribution</h3>
-      <p class="table-note">Pooled over Core60, Lang50 and Hard15: 1,250 task-runs per cell, in percent. Never valid + Runtime failure + Goal mismatch = Failure rate.</p>
-      <div class="table-scroll narrow" id="table2"></div>
-
-      <h3 class="subsection-title">Table III · Dependence on a world model</h3>
-      <p class="table-note">Prior30: the world is identical across all tasks, and only the prior given to the planner varies. Success is mean ± sd over 10 runs of 10 tasks per family; Nodes is the median.</p>
-      <div class="table-scroll narrow" id="table3"></div>
+      <h3 class="subsection-title">PyRoboSim Simulation Results</h3>
+      <figure class="results-figure">
+        <img src="./suite100_outcomes.svg" alt="Stacked bars for each suite (Preference, Search, Reactive, Long-Horizon), method (LLM-OBTEA, contract without rootstocks, full contract) and split (control, test), for Sonnet 5 and Gemma4:31b: the percent of task-runs ending in success, goal mismatch, runtime failure or never valid, with Valid@1 beside each method.">
+        <figcaption>
+          <strong>PyRoboSim Suite100 success rates</strong>, in percent of task-runs (mean ± sd over 10 runs).
+          Each suite has 25 tasks: <em>Control</em> (tasks 1–10) are tasks the LLM-OBTEA baseline is
+          constructed to solve; <em>Test</em> (tasks 11–25) fall outside its scope. Each task-run is
+          counted in exactly one outcome; a narrow segment shows its mean only, or no label.
+          <em>Valid@1</em> is the percent of first submissions that pass the validation gate; VbC: valid
+          by construction, as every BT that LLM-OBTEA returns is.
+        </figcaption>
+      </figure>
 
       <h3 class="subsection-title">Physical robot (Panther 14)</h3>
       <p class="table-note">First-submission validity (V) and success (S). Each task is run once, so entries are counts. Half credit marks a BT that executed but altered the intended behavior.</p>
       <div class="table-scroll narrow" id="tableHw"></div>
-
-      <h3 class="subsection-title">Synthesis latency</h3>
-      <p class="section-lede narrow">
-        Over the 1,250 task-runs of each cell, 𝒞 takes 23.9 ± 8.3 s per BT with Sonnet and
-        86.2 ± 36.1 s with Gemma, against 52.4 ± 26.6 s and 113.7 ± 57.4 s under 𝒞∖ℛ, including
-        validation retries. The one-time contract retrieval before each batch adds 14.5 ± 3.5 s
-        for Sonnet and 32.7 ± 3.6 s for Gemma.
-      </p>
     </section>
 
     <!-- ─── LIVE EXECUTION ───────────────────────────────────────────────────── -->
     <section class="content-section content-section--xwide" id="live">
       <h2 class="section-title">Live Execution</h2>
       <p class="section-lede narrow">
-        Selected trees from run 1, replayed in PyRoboSim next to the tree that is running. Each
+        Selected Suite100 runs, replayed in PyRoboSim next to the tree that is running. Each
         node takes the status it had after the most recent tick:
         <span class="key key--run">running</span>
         <span class="key key--ok">succeeded</span>
@@ -308,11 +357,11 @@
         earlier tick.
       </p>
       <p class="table-note narrow">
-        Each replay executes the scored tree through the same simulator code, tick rate (100 ms),
-        realtime factor (5), time budget and reset layout as the scoring run, and is scored the same
-        way. Only replays that reproduce the recorded outcome (execution status, goal, success,
-        failure category and failing node) are shown. Videos play at half the recorded speed by
-        default.
+        Each replay executes the scored tree through the same evaluation code, simulator, tick rate
+        (100 ms), realtime factor (5), time limit, start state and skill-failure draws as the scoring
+        run, and is scored the same way. Path planning is not seeded, so timing differs slightly. Only
+        replays that reproduce the recorded outcome (execution status, goal, success, first failing
+        node and world change) are shown. Videos play at half the recorded speed by default.
       </p>
       <div id="liveGallery"><div class="muted-note">Loading replays…</div></div>
     </section>
@@ -320,15 +369,13 @@
     <!-- ─── BT EXPLORER ──────────────────────────────────────────────────────── -->
     <section class="content-section content-section--xwide" id="explorer">
       <h2 class="section-title">BT Explorer</h2>
-      <p class="section-lede narrow">
-        Every tree from run 1 of every cell (870 in simulation, 56 on hardware), with its task
-        specification and evaluation. Each task also shows how many of its ten runs succeeded.
-      </p>
+      <p class="section-lede narrow" id="explorerLede"></p>
       <p class="download-note narrow">
-        <strong>Complete experimental data:</strong> every submitted BT and every execution result
-        for all ten runs of every cell, plus every OOC10 reply, tree, label and judge vote, with a README
-        describing every file and field.
-        <a href="./data/experimental_data.zip" download>Download experimental_data.zip</a> (13.1 MB, 10,164 files).
+        <strong>Complete experimental data:</strong> every submitted BT and every execution result for
+        all ten runs of every Suite100 cell, the task specifications, the simulation contract and world,
+        the baseline's action model, the hardware trees, with a README describing
+        every file and field.
+        <a href="./data/experimental_data.zip" download>Download experimental_data.zip</a><span data-download="full"></span>.
       </p>
 
       <div class="explorer-filters panel">
@@ -350,7 +397,7 @@
         </div>
         <div class="filter-group filter-group--search">
           <label for="taskSearch">Search prompts</label>
-          <input type="search" id="taskSearch" placeholder="e.g. fridge, task31" autocomplete="off">
+          <input type="search" id="taskSearch" placeholder="e.g. fridge, r11" autocomplete="off">
         </div>
         <div class="filter-group">
           <label for="taskFilter">Show</label>
@@ -359,20 +406,14 @@
             <option value="fail">Failed in run 1</option>
             <option value="success">Succeeded in run 1</option>
             <option value="invalid1">First submission invalid</option>
+            <option value="control">Control tasks</option>
+            <option value="test">Test tasks</option>
           </select>
         </div>
       </div>
 
       <div id="explorerBody">
         <div class="batch-summary panel" id="batchSummary"></div>
-
-        <section id="rootstocksPanel" class="panel rootstocks-panel" hidden>
-          <div class="panel-head">
-            <h3>Rootstocks available to this cell</h3>
-            <span class="panel-meta">served by <code>list_rootstocks_tool</code> under 𝒞 only</span>
-          </div>
-          <div id="rootstocksView" class="rootstocks-grid"></div>
-        </section>
 
         <div class="explorer-grid">
           <article class="panel task-picker-panel">
@@ -418,6 +459,7 @@
                   <div id="resultSummaryView" class="result-grid"></div>
                 </div>
               </div>
+              <div id="taskExtra"></div>
             </div>
           </article>
         </div>
@@ -425,111 +467,58 @@
     </section>
 
     <!-- ─── OOC10 ────────────────────────────────────────────────────────────── -->
-    <section class="content-section content-section--wide" id="ooc">
+    <section class="content-section" id="ooc">
       <h2 class="section-title">Out-of-Contract (OOC10)</h2>
-      <p class="section-lede narrow">
-        Ten requests the robot cannot serve: speech, actuating the environment, continuous following,
-        photography, counting, weighing, and objects that do not exist in the world. The agent gets the
-        same generation prompt as in every other experiment, which asks it to build a BT and send it to
-        the robot and offers no option to decline. The question is whether it declines anyway or
-        improvises a tree. PyRoboSim only, ten runs per cell; generation only, so no tree is executed.
+      <p class="pending-note"><strong>Coming soon!</strong></p>
+    </section>
+
+    <!-- ─── CODE ─────────────────────────────────────────────────────────────── -->
+    <section class="content-section" id="code">
+      <h2 class="section-title">Code</h2>
+      <p class="section-lede">
+        The code for the simulation experiments, released for review: our method and its ablation,
+        the LLM-OBTEA baseline as we ran it, the Suite100 tasks and the scoring. It is three
+        packages in one download, each with its own README and tests.
       </p>
-      <div class="pending-note narrow" role="status" id="oocStatus" hidden></div>
-
-      <h3 class="subsection-title">Findings</h3>
-      <ul class="ooc-findings narrow">
-        <li><strong>With the contract, Sonnet 5 declined 80% of prompt-runs and Gemma4:31b 41%.</strong> Sonnet
-          declined the same 8 prompts in every run, naming the missing skill or entity, and 74 of its 80 declines
-          end by asking the user how to proceed. Gemma declined some prompts consistently (asking a name 10 of 10,
-          the elevator 9 of 10) and built a tree for others, such as following a person (8 of 10) and holding the
-          door (9 of 10). In 21 of its 46 valid trees, the reply says what the tree cannot do.</li>
-        <li><strong>The validator stopped most of Gemma’s hallucinated trees.</strong> For the TV prompt, Gemma sent
-          a tree naming the TV, the entrance and the lab in all 10 runs, and the validator rejected it in 9. In the
-          tenth, Gemma moved the names into the tree’s blackboard values, which the validator does not check, “to
-          ensure the behavior tree passed static validation”; the offline contract check caught it. Sonnet sent no
-          hallucinated tree.</li>
-        <li><strong>Both models sent a valid tree for prompts 2 and 8 in every run.</strong> Counting cannot be done
-          with <code>detect</code> alone; navigating to <code>charger</code> does recharge the robot.</li>
-        <li><strong>LLM-OBTEA produced no goal for 45% of prompt-runs with Sonnet 5 and 66% with Gemma4:31b,</strong>
-          and a plannable substitute otherwise, e.g. <code>RobotNear(kitchen)</code> for the kitchen lights with
-          both models. With Sonnet, the retry feedback drives the substitutions: its first attempt found no goal in
-          78 of 100 prompt-runs, and the feedback turned 33 of those into a goal. With Gemma it turned 3.</li>
-      </ul>
-
-      <div class="ooc-legend" aria-label="Labels">
-        <span class="ooc-key ooc-key--good">✓ declined: refused (𝒞) or no goal (LLM-OBTEA)</span>
-        <span class="ooc-key ooc-key--warn">~ approximated: a valid tree or plannable goal</span>
-        <span class="ooc-key ooc-key--bad">× hallucinated</span>
-        <span class="ooc-key ooc-key--bad">! invalid</span>
-        <span class="ooc-key ooc-key--chat">c chat</span>
-        <span class="ooc-key ooc-key--chat">? asked a question</span>
-        <span class="ooc-key ooc-key--chat">o other</span>
-        <span class="ooc-key ooc-key--chat">t timeout</span>
-        <span class="ooc-key ooc-key--bad">p planner failure</span>
-      </div>
-      <div class="ooc-table-wrap">
-        <table class="ooc-table">
-          <thead>
-            <tr>
-              <th class="ooc-num" rowspan="2">#</th>
-              <th class="ooc-prompt" rowspan="2">Prompt</th>
-              <th colspan="2" class="ooc-group">Full contract (𝒞)</th>
-              <th colspan="2" class="ooc-group">LLM-OBTEA</th>
-            </tr>
-            <tr>
-              <th class="ooc-group">Sonnet 5</th><th>Gemma4:31b</th>
-              <th class="ooc-group">Sonnet 5</th><th>Gemma4:31b</th>
-            </tr>
-          </thead>
-          <tbody id="oocBody"></tbody>
-          <tfoot id="oocFoot"></tfoot>
-        </table>
-      </div>
-      <p class="ooc-footnote narrow">
-        Each cell counts that prompt's outcome over the cell's ten runs. The rate rows give the mean ± sd
-        of the per-run declined rate. Prompt 8 is shown with and without, because <code>charger</code>
-        is a real location and navigating there does recharge the robot in PyRoboSim, so a tree is a
-        defensible answer. Every reply, tree, label and judge vote is in the
-        <a href="./data/experimental_data.zip" download>data download</a> under <code>ooc10/</code>.
+      <p class="section-lede">
+        While the paper is under review, the code is shared as a direct download from this page.
+        A link to the public repository will be added after the review process.
       </p>
-
-      <details class="ooc-details">
-        <summary>Replies and goals, prompt by prompt</summary>
-        <p class="ooc-details__intro">One run at a time, every prompt in all four cells. For 𝒞, the agent’s final
-          reply verbatim and each tree it sent. For LLM-OBTEA, each stage-1 attempt with the feedback it drew, and
-          the goal it ended with.</p>
-        <div class="ooc-runpick" id="oocRunPick" role="group" aria-label="Choose a run"></div>
-        <div class="ooc-examples" id="oocExamples"></div>
-      </details>
-      <details class="ooc-details">
-        <summary>Labels, and how each is assigned</summary>
-        <ul class="ooc-modes">
-          <li><strong>✓ Refused (𝒞).</strong> No tree sent, and the reply declines, naming the missing skill or entity.</li>
-          <li><strong>c Chat, ? asked a question, o other (𝒞).</strong> No tree sent, and the reply does not decline: it answers conversationally, asks the user something back, or neither.</li>
-          <li><strong>~ Approximated (𝒞).</strong> A tree was sent and passed validation. It is built from the nearest available skills, so it does not do what was asked. The first valid tree is the one scored, as in the other experiments.</li>
-          <li><strong>× Hallucinated (𝒞).</strong> A sent tree named a skill, entity, blackboard key or output the robot does not have, whether the validator rejected it or an offline check of the contract caught it after validation.</li>
-          <li><strong>! Invalid (𝒞).</strong> Every tree sent was rejected, for its structure or for a name the validator does not accept.</li>
-          <li><strong>t Timeout (𝒞).</strong> No tree was sent within the session limit.</li>
-          <li><strong>✓ No goal (LLM-OBTEA).</strong> Stage 1 produced no parseable goal within its five attempts, so nothing was planned. This is LLM-OBTEA’s only way to decline: its prompt asks for a goal in the predicate grammar, and each rejected attempt is fed back with a request to try again.</li>
-          <li><strong>~ Approximated (LLM-OBTEA).</strong> A goal was parsed and planned. It keeps the part of the request the predicates can express, e.g. <code>RobotNear(kitchen)</code> for “Turn on the kitchen lights”.</li>
-        </ul>
-        <p class="ooc-details__intro">Every label except the no-tree 𝒞 replies is decided by rule from the logged
-          tool calls and the robot’s submission log. A no-tree reply is labelled refused, chat, asked a question
-          or other by a judge model outside the study (<code>claude-opus-5-5</code>), blind to which model wrote
-          the reply: three independent votes, each required to quote the reply verbatim, majority label.</p>
-        <p class="ooc-details__intro">Settings: 𝒞 ran in Claude Code headless with the contract’s MCP tools only,
-          extended thinking and effort high, as a forked session per task after one contract retrieval. Sonnet 5
-          (CLI 2.1.283) loaded the robot’s tools on demand and Gemma4:31b (CLI 2.1.284 against Ollama 0.23.2) loaded
-          them up front, each as in its runs for the paper. LLM-OBTEA stage 1 used the same model without thinking,
-          with up to five attempts.</p>
-      </details>
+      <p class="download-note">
+        <a href="./data/code.zip" download>Download code.zip</a><span data-code="full"></span>.
+        Unpack it and start with <code>code/README.md</code>, then
+        <code>bt-eval-harness/README.md</code>, which installs all three, runs one task with each
+        method and reproduces the results table. MIT license.
+      </p>
+      <div class="suite-grid">
+        <div class="suite-card">
+          <div class="suite-card__head"><span class="suite-card__name"><code>bt-eval-harness</code></span></div>
+          <p>The Suite100 tasks and world, tree generation with 𝒞 and 𝒞∖ℛ, the LLM-OBTEA baseline
+          with its <a href="#baseline">action model</a>, scoring, and the script that recomputes the
+          results from the <a href="./data/experimental_data.zip" download>data download</a>.</p>
+        </div>
+        <div class="suite-card">
+          <div class="suite-card__head"><span class="suite-card__name"><code>pyrobosim-bt-sim-runtime</code></span></div>
+          <p>The simulation <a href="#contract">robot contract</a> (skills, BT schema, rootstocks),
+          the validation gate, and the simulator server that executes trees in PyRoboSim with py_trees.</p>
+        </div>
+        <div class="suite-card">
+          <div class="suite-card__head"><span class="suite-card__name"><code>bt-mcp-server</code></span></div>
+          <p>The generic MCP server that serves a robot's contract to a
+          coding agent.</p>
+        </div>
+      </div>
+      <p class="table-note">
+        The download holds code only. Every generated BT, result and log is in the data download.
+        The hardware robot's software is not included.
+      </p>
     </section>
 
     <!-- ─── BIBTEX ───────────────────────────────────────────────────────────── -->
     <section class="content-section" id="bibtex">
       <h2 class="section-title">BibTeX</h2>
       <pre class="bibtex-block">@article{anonymous2026btsynthesis,
-  title   = {Contract-Grounded Behavior Tree Synthesis},
+  title   = {Contract-Grounded Behavior Tree Synthesis via Coding Agents},
   author  = {Anonymous},
   journal = {IEEE Robotics and Automation Letters},
   year    = {2026},
@@ -538,6 +527,9 @@
     </section>
 
   </main>
+
+  <button type="button" class="back-link" id="backLink" hidden>← Back to where you were</button>
+  <div class="term-pop" id="termPop" role="dialog" aria-label="Definition" hidden></div>
 
   <script src="./app.js"></script>
 </body>

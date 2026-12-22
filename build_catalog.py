@@ -800,9 +800,623 @@ def ooc10_catalog() -> dict[str, Any]:
                       "label_sources": sources}}
 
 
-# ─── Main ────────────────────────────────────────────────────────────────────
+# ─── Suite100 (v3 resubmission) ──────────────────────────────────────────────
+# Four suites of 25 tasks (R, S, P, L); tasks 01-10 are control, 11-25 test.
+# Trees are py_trees BehaviorTree XML. The explorer shows one run of every
+# cell, with each task's success count over all ten runs.
+
+RELEASE100 = HARNESS / "generated_suite100_final"
+RUNTIME = WORKSPACE / "pyrobosim-bt-sim-runtime"
+RUNTIME_COMMIT = "53aed17"  # contract v3.1, the contract the full-contract cells ran on
+SHOWN_RUN = "run05"         # the run whose trees the explorer shows
+CARRY_FROM = "bafd8df"      # sections not yet rebuilt for v3 are carried from this commit's catalog
+SUITES100 = {
+    "r": {"label": "R · Reactive", "file": "tasks_pyrobosim_suite100_r.yaml", "tasks": 25,
+          "blurb": "The world changes once during the run: a container shuts or an object is moved."},
+    "s": {"label": "S · Search", "file": "tasks_pyrobosim_suite100_s.yaml", "tasks": 25,
+          "blurb": "The object must be found before it can be delivered."},
+    "p": {"label": "P · Preference", "file": "tasks_pyrobosim_suite100_p.yaml", "tasks": 25,
+          "blurb": "Alternatives, priorities and conditions on where things go."},
+    "l": {"label": "L · Long-horizon", "file": "tasks_pyrobosim_suite100_l.yaml", "tasks": 25,
+          "blurb": "Longer chains of steps on one or two objects."},
+}
+MAX_RAW_BYTES = 150_000  # larger trees (LLM-OBTEA, two-object goals) are left to the data download
+MAX_ACTIONS = 150
+CATEGORY.update({"no_tree": "No tree", "did_not_terminate": "Runtime failure"})
+CAUSE_NOTE.update({
+    "no_tree": "LLM-OBTEA produced no tree: stage 1 gave no goal, or the planner did not finish.",
+    "did_not_terminate": "The tree was still running when the time budget ended.",
+})
+# Text that must never reach the page: machine paths, the model provider's account route, and
+# the terms in tools/identity.local (one per line, git-ignored, so they are not published here).
+IDENTITY_FILE = APP_ROOT / "tools" / "identity.local"
+if not IDENTITY_FILE.exists():
+    raise SystemExit("tools/identity.local is missing: the build will not run without its leak terms")
+LEAK = re.compile("|".join([r"/Users/", r"/home/", r"/storage/", r"@mech-", r"portkey"] + [
+    re.escape(t.strip()) for t in IDENTITY_FILE.read_text(encoding="utf-8").splitlines() if t.strip()]), re.I)
+
+
+def sim_xml_view(node: dict[str, Any]) -> tuple[str, str, str]:
+    """(kind, title, detail) for a node of a py_trees XML tree."""
+    tag, a = node["tag"], node.get("attrs") or {}
+    name = a.get("name", "")
+    if tag in ("Sequence", "Selector", "Fallback", "Parallel"):
+        kind = {"Sequence": "sequence", "Parallel": "parallel"}.get(tag, "selector")
+        return kind, tag + (" ⟳" if a.get("memory") == "false" else ""), short(name)
+    if tag == "Retry":
+        return "decorator", f"Retry ×{a.get('num_failures', '?')}", short(name)
+    if tag == "Inverter":
+        return "decorator", "Inverter", short(name)
+    if tag == "Check":
+        op, val = a.get("operator", ""), a.get("value")
+        detail = f"{a.get('key', '')} {op}" + (f" {short(val, 14)}" if val is not None and op != "truthy" else "")
+        return "condition", short(name or "Check", 24), short(detail, 30)
+    detail = next((v for k, v in a.items() if k != "name"), "")
+    return "action", tag, short(detail, 22)
+
+
+def suite100_rootstocks() -> list[dict[str, Any]]:
+    import subprocess
+    text = subprocess.run(["git", "-C", str(RUNTIME), "show",
+                           f"{RUNTIME_COMMIT}:pyrobosim_bt_sim_runtime/mcp/data/rootstocks.yaml"],
+                          check=True, capture_output=True, text=True).stdout
+    out = []
+    for r in yaml.safe_load(text)["rootstocks"]:
+        tree = parse_xml_tree(f"<root><BehaviorTree>{r['template']}</BehaviorTree></root>")
+        out.append({"name": r["name"], "description": r.get("description", ""),
+                    "when_to_use": r.get("when_to_use", ""), "slots": r.get("slots", {}),
+                    "template": r["template"], "fill": r.get("fill", ""),
+                    "optional_nodes": r.get("optional_nodes", {}), "anti_pattern": r.get("anti_pattern", ""),
+                    "svg": render_svg(tree, sim_xml_view, xml_children) if tree else None})
+    return out
+
+
+def _state(s: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not s:
+        return None
+    held = s.get("held_object")
+    return {"robot": s.get("robot_location"),
+            "objects": {o["name"]: o["location"] for o in s.get("objects", [])},
+            "open": s.get("open_locations", []),
+            "held": held.get("name") if isinstance(held, dict) else held}
+
+
+def _obtea(entry: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What the LLM answered in stage 1 and the goal the planner was given."""
+    if not entry:
+        return None
+    s1, s2 = entry.get("stage1") or {}, entry.get("stage2") or {}
+    branches = s2.get("goal_branches") or s1.get("goal_branches") or []
+    return {
+        "attempts": [{"raw": a.get("raw_response"), "feedback": a.get("feedback"), "error": a.get("parse_error")}
+                     for a in s1.get("attempt_log", [])],
+        "goal": " | ".join(" & ".join(b) for b in branches) or None,
+        "alternatives": len(branches),
+        "planned": bool(s2.get("planned")),
+        "plan_error": s2.get("error"),
+        "plan_s": s2.get("plan_s"),
+        "planner_nodes": s2.get("obtea_nodes"),
+    }
+
+
+def build_suite100_cell(cell: str, suite_key: str, model: str, method: str,
+                        suite: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    tasks = suite["tasks"]
+    cell_dir = RELEASE100 / cell
+    runs = sorted(p.name for p in cell_dir.glob("run[0-9][0-9]"))
+    assert len(runs) == 10, f"{cell}: {len(runs)} runs"
+    rows = {run: {r["id"]: r for r in load_json(cell_dir / run / "results.json")} for run in runs}
+    for run in runs:
+        assert set(rows[run]) == {t["id"] for t in tasks}, f"{cell}/{run}: rows do not match the suite"
+    ok = lambda run, t: bool(rows[run][t["id"]].get("success"))  # noqa: E731
+    is_control = lambda t: t["split"] == "control"                # noqa: E731
+    control, test = [t for t in tasks if is_control(t)], [t for t in tasks if not is_control(t)]
+    rate = lambda ts: [100.0 * sum(ok(run, t) for t in ts) / len(ts) for run in runs]  # noqa: E731
+    valid_by_run = [100.0 * v for run in runs
+                    if (v := load_json(cell_dir / run / "results_summary.json").get("valid_at_1")) is not None]
+
+    run = SHOWN_RUN
+    subs = first_submissions(cell_dir / run, tasks)
+    stage = {}
+    if method == "obtea":
+        stage = {e["stage1"]["task_id"]: e for e in load_json(cell_dir / run / "stage_report.json")["tasks"]}
+    records = []
+    for num, t in enumerate(tasks, 1):
+        tid = t["id"]
+        row = rows[run][tid]
+        cause = row.get("failure_cause") or ("never_valid" if row.get("missing_bt") else None)
+        executed = bool(row.get("bt_path"))
+        task_subs = subs.get(tid, [])
+        first = task_subs[0] if task_subs else None
+        xml_text, tree, nodes, bt_file = None, None, None, None
+        if executed:
+            name = Path(row["bt_path"]).name
+            bt_file = f"{cell}/{run}/trees/{name}"
+            xml_text = (cell_dir / run / "trees" / name).read_text(encoding="utf-8")
+            # LLM-OBTEA trees nest thousands deep: count without recursion, and
+            # only build the drawable tree when it is small enough to draw
+            nodes = sum(1 for e in ET.fromstring(xml_text).iter() if e.tag not in ("root", "BehaviorTree"))
+            tree = parse_xml_tree(xml_text) if nodes <= MAX_SVG_NODES else None
+        log = row.get("action_log") or []
+        rec = {
+            "id": tid, "num": num, "prompt": t["task_prompt"],
+            "split": "control" if is_control(t) else "test",
+            "objects": t.get("objects"), "feature": t.get("feature"),
+            "success_spec": t.get("success"), "timeout_s": row.get("timeout_s") or t.get("timeout_s"),
+            "world_change": ({"text": t.get("world_change"),
+                              "fired": [{k: e.get(k) for k in ("id", "change", "object", "location", "from", "to",
+                                                                "during_tick", "run_s", "before_action")}
+                                        for e in row.get("events_fired") or []],
+                              "pending": [str(e) for e in row.get("events_pending") or []]}
+                             if t.get("events") else None),
+            "valid_at_1": (bool(first["valid"]) if first else None) if method != "obtea" else None,
+            "submissions": len(task_subs) if method != "obtea" else None,
+            "first_issues": [i.get("message") for i in (first or {}).get("issues", [])] if first and not first.get("valid") else [],
+            "obtea": _obtea(stage.get(tid)) if method == "obtea" else None,
+            "bt_file": bt_file,
+            "xml": xml_text if xml_text and len(xml_text) <= MAX_RAW_BYTES else None,
+            "xml_bytes": len(xml_text) if xml_text else None,
+            "nodes": nodes,
+            "svg": render_svg(tree, sim_xml_view, xml_children) if tree else None,
+            "exec_status": row.get("exec_status") if executed else None,
+            "goal_satisfied": row.get("goal_satisfied") if executed else None,
+            "success": bool(row.get("success")),
+            "failure_cause": cause,
+            "category": CATEGORY.get(cause, "Failure") if cause else None,
+            "cause_note": CAUSE_NOTE.get(cause) if cause else None,
+            "failure_notes": row.get("failure_notes") if method == "obtea" and not executed else None,
+            "failed_node": row.get("failed_node"),
+            "tick_count": row.get("tick_count"), "runtime_ms": row.get("runtime_ms"),
+            "start": _state(row.get("pre_state")), "end": _state(row.get("post_state")),
+            "actions": [[a.get("t"), a.get("action"),
+                         ", ".join(f"{k}={v}" for k, v in (a.get("params") or {}).items()),
+                         bool(a.get("ok")), a.get("message"), a.get("node")] for a in log[:MAX_ACTIONS]],
+            "actions_total": len(log),
+            "runs_succeeded": sum(ok(r, t) for r in runs), "runs": len(runs),
+        }
+        records.append(rec)
+    failures = {"never_valid": 0, "runtime": 0, "goal_mismatch": 0}
+    for r_ in runs:
+        for row in rows[r_].values():
+            if row.get("success"):
+                continue
+            if not row.get("bt_path"):
+                failures["never_valid"] += 1
+            elif row.get("exec_status") == "SUCCESS":
+                failures["goal_mismatch"] += 1
+            else:
+                failures["runtime"] += 1
+    shown_valid = [r["valid_at_1"] for r in records if r["valid_at_1"] is not None]
+    mean, sd = lambda v: round(statistics.mean(v), 1), lambda v: round(statistics.stdev(v), 1)  # noqa: E731  (sample sd, as in the paper)
+    batch = {
+        "name": cell, "environment": "pyrobosim", "model": model, "method": method, "suite": suite_key,
+        "file": f"batches/{cell}.json", "count": len(tasks),
+        "shown": {"run": int(run[3:]),
+                  "success": sum(r["success"] for r in records),
+                  "control": [sum(r["success"] for r in records if r["split"] == "control"), len(control)],
+                  "test": [sum(r["success"] for r in records if r["split"] == "test"), len(test)],
+                  "valid_at_1": sum(shown_valid) if shown_valid else None},
+        "failures": failures,
+        "ten_runs": {
+            "runs": len(runs),
+            "success_mean": mean(rate(tasks)), "success_sd": sd(rate(tasks)),
+            "control_mean": mean(rate(control)), "control_sd": sd(rate(control)),
+            "test_mean": mean(rate(test)), "test_sd": sd(rate(test)),
+            "valid_mean": mean(valid_by_run) if valid_by_run else None,
+            "valid_sd": sd(valid_by_run) if valid_by_run else None,
+        },
+    }
+    return batch, {"name": cell, "tasks": records}
+
+
+def carried_catalog() -> dict[str, Any]:
+    import subprocess
+    return json.loads(subprocess.run(["git", "-C", str(APP_ROOT), "show", f"{CARRY_FROM}:docs/data/catalog.json"],
+                                     check=True, capture_output=True, text=True).stdout)
+
+
+# ─── LLM-OBTEA action model ──────────────────────────────────────────────────
+# The lifted schemas are written out here for reading; the grounded actions,
+# the vocabulary and the sizes come from the baseline's own module, and the
+# lifted schemas are checked against the grounded ones before anything is written.
+
+BASELINE_COMMIT = "3b51bb7"  # harness commit the runs used
+LIFTED = [
+    {"name": "navigate(x)", "skill": "navigate", "pre": [],
+     "add": ["RobotNear(x)", "Not RobotNear(y) for every y ≠ x"],
+     "del": ["RobotNear(y) for every y ≠ x", "Not RobotNear(x)"]},
+    {"name": "open(c)", "skill": "open", "pre": ["RobotNear(c)", "Holding(Nothing)"],
+     "add": ["Open(c)", "Not Closed(c)"],
+     "del": ["Closed(c)", "Not Open(c)", "Not RobotNear(c)", "RobotNear(y) for every y ≠ c", "Holding(p) for every p"]},
+    {"name": "close(c)", "skill": "close", "pre": ["RobotNear(c)", "Holding(Nothing)", "Open(c)"],
+     "add": ["Closed(c)", "Not Open(c)"],
+     "del": ["Open(c)", "Not Closed(c)", "Not RobotNear(c)", "RobotNear(y) for every y ≠ c", "Holding(p) for every p"]},
+    {"name": "detect(o,l)", "skill": "detect", "pre": ["RobotNear(l)", "Unsearched(o,l)", "[Open(l)]"],
+     "add": ["Seen(o,l)"],
+     "del": ["Unsearched(o,l)", "Not RobotNear(l)", "[Not Open(l)]", "RobotNear(y) for every y ≠ l"]},
+    {"name": "pick(o,l)", "skill": "pick", "pre": ["RobotNear(l)", "Seen(o,l)", "Holding(Nothing)", "[Open(l)]"],
+     "add": ["Holding(o)", "Not On(o,l)"],
+     "del": ["Holding(Nothing)", "On(o,l)", "Not Holding(o)", "Not RobotNear(l)", "[Not Open(l)]",
+             "RobotNear(y) for every y ≠ l", "Holding(p) for every p ≠ o"]},
+    {"name": "place(o,l)", "skill": "place", "pre": ["Holding(o)", "RobotNear(l)", "[Open(l)]"],
+     "add": ["On(o,l)", "Holding(Nothing)", "Not Holding(o)"],
+     "del": ["Holding(o)", "Not On(o,l)", "Not RobotNear(l)", "[Not Open(l)]",
+             "RobotNear(y) for every y ≠ l", "Holding(p) for every p ≠ o"]},
+]
+
+
+def _ground(items: list[str], binding: dict[str, str], d: Any) -> set[str]:
+    """Instantiate lifted facts for one binding of x/c/l (place) and o (object)."""
+    here = binding.get("x") or binding.get("c") or binding.get("l")
+    out: set[str] = set()
+    for item in items:
+        if item.startswith("[") and here not in d.CONTAINERS:
+            continue
+        item = item.strip("[]")
+        if " for every " in item:
+            fact, cond = item.split(" for every ")
+            var = cond.split()[0]
+            pool = d.PLACES if var == "y" else d.OBJECTS
+            skip = binding.get(cond.split("≠")[1].strip()) if "≠" in cond else None
+            out |= {re.sub(rf"\b{var}\b", v, fact) for v in pool if v != skip}
+        else:
+            out.add(item)
+    return {re.sub(r"\b([xclo])\b", lambda m: binding.get(m.group(1), m.group(1)), f) for f in out}
+
+
+def baseline_model() -> dict[str, Any]:
+    import itertools
+    import subprocess
+    if subprocess.run(["git", "-C", str(HARNESS), "diff", "--quiet", BASELINE_COMMIT, "--", "baselines"]).returncode:
+        raise SystemExit(f"bt-eval-harness/baselines differs from {BASELINE_COMMIT}, the commit the runs used")
+    sys.path.insert(0, str(HARNESS))
+    from baselines import pyrobosim_domain as d
+    from baselines.goal_interpreter import GOAL_PREDICATES
+    actions = d.build_actions()
+    by_name = {a.name: a for a in actions}
+    checked = 0
+    for schema in LIFTED:
+        verb, params = schema["name"][:-1].split("(")
+        params = params.split(",")
+        pools = [{"x": d.PLACES, "c": sorted(d.CONTAINERS), "l": d.LOCATIONS, "o": d.OBJECTS}[p] for p in params]
+        for values in itertools.product(*pools):
+            binding = dict(zip(params, values))
+            a = by_name[f"{verb}({','.join(values)})"]
+            for key, actual in (("pre", a.pre), ("add", a.add), ("del", a.del_set)):
+                want = _ground(schema[key], binding, d)
+                assert want == set(actual), f"{a.name} {key}: differs in {sorted(want ^ set(actual))}"
+            checked += 1
+    assert checked == len(actions), (checked, len(actions))
+    report = load_json(RELEASE100 / "suite100_s_sonnet_obtea" / SHOWN_RUN / "stage_report.json")
+    roles = {"places": "place", "objects": "object", "locations": "location", "containers": "container"}
+    predicates = [{"signature": f"{name}({', '.join(roles[r] for r in args)})", "goal": True}
+                  for name, args in GOAL_PREDICATES.items()]
+    predicates += [{"signature": "Seen(object, location)", "goal": False},
+                   {"signature": "Unsearched(object, location)", "goal": False}]
+    assert {p["signature"].split("(")[0] for p in predicates} == set(d.PREDICATES)
+    print(f"LLM-OBTEA action model: {len(LIFTED)} lifted schemas match all {checked} grounded actions")
+    return {
+        "entities": {"rooms": d.ROOMS, "locations": d.LOCATIONS, "objects": d.OBJECTS,
+                     "containers": sorted(d.CONTAINERS)},
+        "predicates": predicates,
+        "schemas": LIFTED,
+        "size": d.model_size(),
+        "max_attempts": report["max_attempts"], "plan_budget_s": report["plan_budget_s"],
+        "grounded": [{"name": a.name, "pre": sorted(a.pre), "add": sorted(a.add), "del": sorted(a.del_set)}
+                     for a in actions],
+    }
+
+
+# ─── v3 contract, paper tables ───────────────────────────────────────────────
+
+def _runtime_file(name: str) -> Any:
+    import subprocess
+    return yaml.safe_load(subprocess.run(
+        ["git", "-C", str(RUNTIME), "show", f"{RUNTIME_COMMIT}:pyrobosim_bt_sim_runtime/mcp/data/{name}"],
+        check=True, capture_output=True, text=True).stdout)
+
+
+def suite100_vocabulary() -> dict[str, Any]:
+    """The vocabulary list_world_entities serves for the Suite100 world, built by the runtime's own code."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    import logging
+    logging.disable(logging.CRITICAL)
+    from pyrobosim.core.yaml_utils import WorldYamlLoader
+    from pyrobosim_bt_sim_runtime.mcp.world_entities import build_world_entities
+    world = WorldYamlLoader().from_file(HARNESS / "task_suites" / "worlds" / "suite100_base_world.yaml")
+    vocab = build_world_entities(world, mode="vocab")
+    vocab.pop("mode", None)
+    return vocab
+
+
+def sim_contract_v31(rootstocks: list[dict[str, Any]]) -> dict[str, Any]:
+    skills = _runtime_file("skills.yaml")["skills"]
+    schema = _runtime_file("bt_schema.yaml")
+    return {
+        "skills": [{"name": s["name"], "description": s.get("description", ""),
+                    "needs": s.get("needs", ""), "makes_true": s.get("makes_true", ""),
+                    "params": [{"name": k, "type": v.get("type"), "required": bool(v.get("required"))}
+                               for k, v in (s.get("params") or {}).items()],
+                    "outputs": s.get("outputs", [])} for s in skills],
+        "schema": {
+            "format": schema["format"], "document": schema["document"], "rules": schema["rules"],
+            "composites": [{"name": k, "attributes": v["attributes"], "behaviour": v["behaviour"]}
+                           for k, v in schema["composites"].items()],
+            "decorators": [{"name": k, "attributes": v["attributes"], "behaviour": v["behaviour"]}
+                           for k, v in schema["decorators"].items()],
+            "condition": schema["condition"], "skill": schema["skill"],
+            "state_keys": schema["state_keys"], "example": schema["example"],
+        },
+        "rootstocks": rootstocks,
+        "vocabulary": suite100_vocabulary(),
+    }
+
+
+def _plain(tex: str) -> str:
+    """Drop the revision markup and maths delimiters around a table cell."""
+    prev = None
+    while prev != tex:
+        prev = tex
+        tex = re.sub(r"\\(?:new|capnew)\{([^{}]*)\}", r"\1", tex)
+    return tex.replace("$", "").replace("\\\\", "").strip()
+
+
+METHOD_TEX = {r"\OBTEA{}": "obtea", r"\Bone{}": "b1", r"\MCore{}": "mcore"}
+
+
+def _tone(value: float) -> str:
+    return "good" if value >= 90 else "warn" if value >= 80 else "bad"
+
+
+def parse_suite100_table(path: Path) -> list[dict[str, Any]]:
+    """Table I: per suite, one row per method; Sonnet then Gemma, each Valid@1, Control, Test, Nodes."""
+    out: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if m := re.match(r"\\multirow\{3\}\{\*\}\{\\textbf\{(.+?)\}\}", line):
+            out.append({"suite": m.group(1), "rows": []})
+            continue
+        method = next((v for k, v in METHOD_TEX.items() if line.startswith("& " + k)), None)
+        if not method:
+            continue
+        cells = []
+        for raw in [c.strip() for c in line.rstrip("\\ ").split("&")][2:]:
+            if raw == r"\vbc":
+                cells.append({"text": "by construction", "tone": None})
+            elif s := re.fullmatch(r"\\score\{([\d.]+)\}\{([\d.]+)\}", raw):
+                cells.append({"text": f"{s.group(1)} ± {s.group(2)}", "tone": _tone(float(s.group(1)))})
+            else:
+                cells.append({"text": _plain(raw), "tone": None})
+        assert len(cells) == 8, line
+        out[-1]["rows"].append({"method": method, "cells": cells})
+    assert len(out) == 4 and all(len(s["rows"]) == 3 for s in out), "Table I shape"
+    return out
+
+
+def parse_failure_table(path: Path) -> list[dict[str, Any]]:
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not re.match(r"(Sonnet|Gemma)", line):
+            continue
+        c = [_plain(x) for x in line.split("&")]
+        rows.append({"model": c[0], "method": METHODS[METHOD_TEX[c[1]]]["symbol"], "method_id": METHOD_TEX[c[1]],
+                     "never_valid": c[2], "runtime": c[4], "goal_mismatch": c[6], "total": c[8]})
+    assert len(rows) == 6, "Table II shape"
+    return rows
+
+
+def parse_hardware_v3(path: Path) -> list[dict[str, Any]]:
+    rows, method = [], None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if m := re.search(r"\\multirow\{2\}\{\*\}\{(\\\w+\{\})\}", line):
+            method = METHODS[METHOD_TEX[m.group(1)]]["symbol"]
+        if line.strip().startswith("&") and "/" in line:
+            c = [_plain(x) for x in line.strip().split("&")][1:]
+            rows.append({"method": method, "model": re.sub(r"\s+", " ", c[0]), "cells": c[1:]})
+    assert len(rows) == 4 and all(len(r["cells"]) == 8 for r in rows), "hardware table shape"
+    return rows
+
+
+SUITE_NAMES = {"Preference": "p", "Search": "s", "Reactive": "r", "Long-Horizon": "l"}
+
+
+def check_tables(table1: list[dict[str, Any]], table2: list[dict[str, Any]], batches: list[dict[str, Any]]) -> int:
+    """Every Valid@1 and Success cell of Table I, and every cell of Table II, against the data."""
+    by = {(b["suite"], b["model"], b["method"]): b for b in batches}
+    bad = 0
+    for sec in table1:
+        for row in sec["rows"]:
+            for offset, model in ((0, "sonnet"), (4, "gemma")):
+                t = by[(SUITE_NAMES[sec["suite"]], model, row["method"])]["ten_runs"]
+                for i, key in ((0, "valid"), (1, "control"), (2, "test")):
+                    paper = row["cells"][offset + i]["text"]
+                    data = "by construction" if t[f"{key}_mean"] is None else f"{t[f'{key}_mean']:.1f} ± {t[f'{key}_sd']:.1f}"
+                    if paper != data:
+                        bad += 1
+                        print(f"TABLE I MISMATCH {sec['suite']} {model} {row['method']} {key}: paper {paper}, data {data}")
+    for row in table2:
+        model = "sonnet" if row["model"].startswith("Sonnet") else "gemma"
+        f = {k: 0 for k in ("never_valid", "runtime", "goal_mismatch")}
+        for s in SUITES100:
+            for k, v in by[(s, model, row["method_id"])]["failures"].items():
+                f[k] += v
+        for k in f:
+            if row[k] != f"{f[k] / 10:.1f}":
+                bad += 1
+                print(f"TABLE II MISMATCH {model} {row['method_id']} {k}: paper {row[k]}, data {f[k] / 10:.1f}")
+    print("Tables I and II match the data" if not bad else f"{bad} table cells differ from the data")
+    return bad
+
+
+HIGHLIGHTS_V3 = APP_ROOT / "tools" / "highlights_v3.json"
+
+
+def live_highlights() -> dict[str, Any]:
+    """Replays recorded by tools/record_replays.py: one card each, with the tree drawn when small enough.
+
+    The trace file lists the tree's nodes in the order of its XML elements, which is the order
+    render_svg numbers them in, so node i of the trace is node i of the drawing.
+    """
+    out: dict[str, Any] = {}
+    wanted = set()
+    for h in load_json(HIGHLIGHTS_V3):
+        key = h["key"]
+        wanted |= {f"{key}.json", f"{key}.mp4", f"{key}.jpg"}
+        path = LIVE / f"{key}.json"
+        if not path.exists():
+            print(f"warning: no matching replay for {key}; left off the page", file=sys.stderr)
+            continue
+        text = path.read_text(encoding="utf-8")
+        if m := LEAK.search(text):
+            raise SystemExit(f"{path.name}: identifying text: {m.group(0)!r}")
+        trace = json.loads(text)
+        n = trace["node_count"]
+        xml_text = (RELEASE100 / h["cell"] / h["run"] / "trees" / Path(trace["bt_path"]).name).read_text(encoding="utf-8")
+        first = next(iter(ET.fromstring(xml_text).find("BehaviorTree")))
+        depths, stack = [], [(first, 0)]
+        while stack:  # pre-order without recursion: the baseline's trees nest thousands deep
+            el, d = stack.pop()
+            depths.append(d)
+            stack.extend((c, d + 1) for c in reversed(list(el)))
+        if trace.get("sparse"):
+            pass  # already reduced on an earlier build
+        elif n > MAX_SVG_NODES:
+            KEEP = 14  # the deepest running and failed nodes; the chain above them is one selector per rule
+            # Too large to draw: the player lists the running and failed nodes instead, so keep
+            # only those per tick (a full trace of a 22,000-node tree is tens of megabytes).
+            assert len(depths) == n == len(trace["nodes"]), key
+            ticks, used = [], set()
+            for tick in trace["ticks"]:
+                r = [i for i, c in enumerate(tick["s"]) if c == "R"][-KEEP:]
+                f = [i for i, c in enumerate(tick["s"]) if c == "F"][-KEEP:]
+                used.update(r, f)
+                ticks.append({"t": tick["t"], "r": r, "f": f})
+            trace.update({"sparse": True, "ticks": ticks,
+                          # py_trees names a node by its path from the root; the last part is its own name
+                          "nodes": {str(i): trace["nodes"][i]["name"].rsplit(".", 1)[-1] for i in sorted(used)},
+                          "depths": {str(i): depths[i] for i in sorted(used)}})
+            path.write_text(json.dumps(trace, separators=(",", ":")), encoding="utf-8")
+        elif trace.get("depths") != depths:
+            assert len(depths) == n == len(trace["nodes"]), key
+            trace["depths"] = depths
+            path.write_text(json.dumps(trace, separators=(",", ":")), encoding="utf-8")
+        assert {k: trace["replay"][k] for k in ("exec_status", "goal_satisfied", "success", "failed_node")} == \
+               {k: trace["recorded"][k] for k in ("exec_status", "goal_satisfied", "success", "failed_node")}, key
+        tree = parse_xml_tree(xml_text) if n <= MAX_SVG_NODES else None
+        out[key] = {
+            "cell": h["cell"], "run": int(h["run"][3:]), "task_id": h["task_id"], "prompt": trace["task_prompt"],
+            "nodes": n, "svg": render_svg(tree, sim_xml_view, xml_children) if tree else None,
+            "replay": trace["replay"], "recorded": trace["recorded"],
+            "seconds": round(trace["frames"] / trace["fps"], 1),
+            "events": [{"t": e.get("t"), "change": e.get("change"), "object": e.get("object"),
+                        "location": e.get("location"), "from": e.get("from"), "to": e.get("to")}
+                       for e in trace.get("events") or []],
+            "video": f"data/live/{key}.mp4", "trace": f"data/live/{key}.json",
+        }
+    for stale in LIVE.glob("*"):  # replays of the previous submission, or of a run that no longer matches
+        if stale.name not in wanted:
+            stale.unlink()
+    print(f"Live replays: {len(out)} of {len(wanted) // 3} on the page")
+    return out
+
+
+FIGURE_PDF = WORKSPACE / "agentic-bt-gen-paper" / "figures" / "images" / "suite100_outcomes.pdf"
+FIGURE_DATA = WORKSPACE / "agentic-bt-gen-paper" / "figures" / "data" / "suite100_outcomes.json"
+
+
+def outcomes_figure(batches: list[dict[str, Any]]) -> int:
+    """Copy the paper's outcomes figure (as SVG) and check the numbers it draws against the data."""
+    import subprocess
+    subprocess.run(["pdftocairo", "-svg", str(FIGURE_PDF), str(APP_ROOT / "docs" / "suite100_outcomes.svg")], check=True)
+    data = load_json(FIGURE_DATA)
+    by = {(b["model"], b["method"], b["suite"]): b["ten_runs"] for b in batches}
+    bad = 0
+    for key, cell in data["cells"].items():
+        model, method, suite, split = key.split("|")
+        t = by[(model, method, suite)]
+        if cell["success"] != [t[f"{split}_mean"], t[f"{split}_sd"]]:
+            bad += 1
+            print(f"FIGURE MISMATCH {key} success: figure {cell['success']}, data {[t[f'{split}_mean'], t[f'{split}_sd']]}")
+        if abs(sum(v[0] for v in cell.values()) - 100) > 0.25:
+            bad += 1
+            print(f"FIGURE {key}: outcomes sum to {sum(v[0] for v in cell.values()):.1f}")
+    for key, v in data["valid_at_1"].items():
+        model, method, suite = key.split("|")
+        t = by[(model, method, suite)]
+        if v is not None and v != [t["valid_mean"], t["valid_sd"]]:
+            bad += 1
+            print(f"FIGURE MISMATCH {key} Valid@1: figure {v}, data {[t['valid_mean'], t['valid_sd']]}")
+    if FIGURE_PDF.stat().st_mtime < FIGURE_DATA.stat().st_mtime:
+        bad += 1
+        print("FIGURE: the PDF is older than its data file; regenerate it in the paper repo")
+    print(f"Outcomes figure: {len(data['cells'])} bars and {len(data['valid_at_1'])} Valid@1 values match the data"
+          if not bad else f"{bad} problems with the outcomes figure")
+    return bad
+
 
 def main() -> None:
+    """Suite100 explorer data and the baseline's action model. main_v2 below is
+    the builder that produced the previous submission's sections."""
+    base = carried_catalog()
+    batches, total_trees = [], 0
+    for suite_key, info in SUITES100.items():
+        suite = yaml.safe_load((SUITE_DIR / info["file"]).read_text())
+        for model in MODELS:
+            for method in METHOD_ORDER:
+                cell = f"suite100_{suite_key}_{model}_{method}"
+                batch, detail = build_suite100_cell(cell, suite_key, model, method, suite)
+                text = json.dumps(detail, ensure_ascii=False)
+                if (m := LEAK.search(text)) or (REDACT and (m := REDACT.search(text))):
+                    raise SystemExit(f"{cell}: identifying text in the output: …{text[max(0, m.start() - 60):m.end() + 40]}…")
+                write_json(OUT / batch["file"], detail)
+                batches.append(batch)
+                total_trees += sum(1 for r in detail["tasks"] if r["bt_file"])
+                tr = batch["ten_runs"]
+                print(f"{cell:26s} {SHOWN_RUN} {batch['shown']['success']:2d}/25   10 runs {tr['success_mean']:5.1f} ± {tr['success_sd']:4.1f}"
+                      f"   control {tr['control_mean']:5.1f}  test {tr['test_mean']:5.1f}   {(OUT / batch['file']).stat().st_size / 1e3:6.0f} kB")
+    keep = {b["file"] for b in batches}
+    panther = [b for b in base["batches"] if b["environment"] == "panther"]
+    keep |= {b["file"] for b in panther}
+    for stale in (OUT / "batches").glob("*.json"):
+        if f"batches/{stale.name}" not in keep:
+            stale.unlink()
+
+    for name in sorted(keep - {b["file"] for b in batches}):  # hardware trees: unchanged since the v2 site
+        if not (OUT / name).exists():
+            import subprocess
+            (OUT / name).write_text(subprocess.run(["git", "-C", str(APP_ROOT), "show", f"{CARRY_FROM}:docs/data/{name}"],
+                                                   check=True, capture_output=True, text=True).stdout, encoding="utf-8")
+    rootstocks = suite100_rootstocks()
+    tables = {"table1": parse_suite100_table(PAPER_TABLES / "suite100_results.tex"),
+              "table2": parse_failure_table(PAPER_TABLES / "failure_breakdown.tex"),
+              "hardware": parse_hardware_v3(PAPER_TABLES / "hardware_failures.tex")}
+    check_tables(tables["table1"], tables["table2"], batches)  # the table files are kept in the paper repo
+    outcomes_figure(batches)
+    tables = {"hardware": tables["hardware"]}  # the page shows the figure in place of Tables I and II
+    # Carried unchanged from the v2 site: the MCP tool list (tool names are the same in
+    # the v3.1 runtime), the hardware contract and trees, and the OOC10 study.
+    catalog = {
+        "models": base["models"], "methods": base["methods"], "mcp_tools": base["mcp_tools"],
+        "hw_models": {"sonnet": "Sonnet 4.6", "gemma": "Gemma4:31b"},
+        "suites": {**{k: {kk: vv for kk, vv in v.items() if kk != "file"} for k, v in SUITES100.items()},
+                   "panther": base["suites"]["panther"]},
+        "batches": batches + panther,
+        "explorer": {"run": int(SHOWN_RUN[3:]), "runs": 10, "sim_trees": total_trees,
+                     "hw_trees": sum(b["count"] for b in panther)},
+        "contract": {"sim": sim_contract_v31(rootstocks), "hw": base["contract"]["hw"]},
+        "tables": tables,
+        "ooc10": base["ooc10"],
+        "highlights": live_highlights(),
+        "baseline_model": baseline_model(),
+    }
+    write_json(OUT / "catalog.json", catalog)
+    print(f"wrote {OUT / 'catalog.json'} ({(OUT / 'catalog.json').stat().st_size / 1e3:.0f} kB), "
+          f"{len(batches)} suite100 cells, {total_trees} trees shown")
+
+
+# ─── Main (v2 site) ──────────────────────────────────────────────────────────
+
+def main_v2() -> None:
     manifest = load_json(HIGHLIGHTS)
     live_keys = {}
     highlights = {}

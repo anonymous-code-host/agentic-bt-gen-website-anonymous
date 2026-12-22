@@ -1,4 +1,4 @@
-# Contract-Grounded Behavior Tree Synthesis: project page
+# Contract-Grounded Behavior Tree Synthesis via Coding Agents: project page
 
 Supplementary material for the paper, served with GitHub Pages from `docs/`. It is a static
 page with no server-side code.

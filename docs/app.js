@@ -7,82 +7,91 @@ const CATALOG_URL = 'data/catalog.json';
 
 const GALLERY = [
   {
-    title: 'Where rootstocks change the outcome (𝒞 vs 𝒞∖ℛ)',
-    open: true,
-    desc: 'The same prompt under both contract methods. Under 𝒞∖ℛ, most failures come from tree structure the agent writes itself: an extra guard, an open or close in the wrong place, or a step that was never asked for.',
+    title: 'Test tasks: outside the baseline’s scope (𝒞 vs LLM-OBTEA)',
+    desc: 'The same task, start state and skill-failure draws under both methods. On test tasks the baseline’s goal, a formula over the end state, cannot say what the command asks, or its action model has no rule for the recovery the task needs.',
     pairs: [
-      {
-        prompt: 'Search pantry, then fridge for bread. If found, place it on table_tabletop.',
-        meta: 'Sonnet 5 · Core60 · task 31 · search-and-place',
-        keys: ['core60_sonnet_mcore_task31', 'core60_sonnet_b1_task31'],
-      },
-      {
-        prompt: 'Pick bread from pantry and place it at fridge.',
-        meta: 'Gemma4:31b · Core60 · task 25 · pick-and-place',
-        keys: ['core60_gemma_mcore_task25', 'core60_gemma_b1_task25'],
-      },
-      {
-        prompt: 'Return to dining while holding snacks, but only after you have first checked table_tabletop and then pantry, found them, and picked them up.',
-        meta: 'Sonnet 5 · Lang50 · task 47 · clause reordering',
-        keys: ['lang50_sonnet_mcore_lang47', 'lang50_sonnet_b1_lang47'],
-      },
+      { prompt: 'Find the snacks and place them on table_tabletop.', meta: 'Reactive · task 20 · the snacks are moved into the fridge right after the robot sees them', keys: ['r20_sonnet_mcore', 'r20_sonnet_obtea'] },
+      { prompt: 'Put the butter in the fridge and close the fridge.', meta: 'Reactive · task 11 · the fridge shuts while the robot is carrying the butter', keys: ['r11_sonnet_mcore', 'r11_sonnet_obtea'] },
+      { prompt: 'Bring the soda to table_tabletop, then move it to desk_desktop, then go to the kitchen.', meta: 'Long-Horizon · task 11 · ordered steps', keys: ['l11_sonnet_mcore', 'l11_sonnet_obtea'] },
+      { prompt: 'Put the butter on desk_desktop if it is in the pantry; otherwise put it on table_tabletop.', meta: 'Preference · task 16 · the destination depends on where the butter is found', keys: ['p16_sonnet_mcore', 'p16_sonnet_obtea'] },
+      { prompt: 'Place the bread wherever the soda is.', meta: 'Search · task 16 · the destination is not known until the soda is found', keys: ['s16_sonnet_mcore', 's16_sonnet_obtea'] },
     ],
   },
   {
-    title: 'Hard15: beyond the patterns rootstocks encode',
-    desc: 'Structurally deeper tasks that no rootstock was written for. Each method has a characteristic failure here.',
+    title: 'Where the baseline wins (𝒞 vs LLM-OBTEA)',
+    desc: 'Two control tasks on which our method succeeds in 1 of 10 runs and the baseline in 9 or 10. On control tasks overall the baseline matches or exceeds our method.',
     pairs: [
-      {
-        prompt: 'Search the pantry then the fridge for bread; deliver it to the table_tabletop, then return to the kitchen.',
-        meta: 'Sonnet 5 · Hard15 · hard11 · the tree in the paper’s Fig. 2',
-        keys: ['hard15_sonnet_mcore_hard11', 'hard15_sonnet_obtea_hard11'],
-      },
+      { prompt: 'Pick up the butter and bring it to the kitchen or the dining room.', meta: 'Preference · task 5 · control · the robot must end holding the butter', keys: ['p05_sonnet_mcore', 'p05_sonnet_obtea'] },
+      { prompt: 'Place the bread and the soda on table_tabletop.', meta: 'Reactive · task 9 · control · the first object delivered is put back while the robot carries the second', keys: ['r09_sonnet_mcore', 'r09_sonnet_obtea'] },
     ],
-    singles: ['hard15_sonnet_mcore_hard08', 'hard15_sonnet_obtea_hard07'],
   },
   {
-    title: 'Prior30: dependence on a symbolic world model',
-    desc: 'The world is the same in every task; only the prior given to LLM-OBTEA changes. The contract methods get no prior and search at execution time.',
+    title: 'A control task: the same search, two tree shapes (𝒞 vs LLM-OBTEA)',
+    desc: 'A task the baseline is built to solve. Both methods search for the bread and deliver it; the trees differ in shape and size.',
     pairs: [
-      {
-        prompt: 'Look for the butter in the pantry and the fridge, then put it on the table.',
-        meta: 'Sonnet 5 · Prior30 · i03 · incomplete prior',
-        keys: ['prior30_sonnet_mcore_i03', 'prior30_sonnet_obtea_i03'],
-      },
+      { prompt: 'Find the bread and place it on table_tabletop.', meta: 'Search · task 1 · control', keys: ['s01_sonnet_mcore', 's01_sonnet_obtea'] },
     ],
-    singles: ['prior30_sonnet_mcore_s04', 'core60_sonnet_obtea_task31'],
+  },
+  {
+    title: 'What rootstocks change (𝒞 vs 𝒞∖ℛ)',
+    desc: 'The same task under both contract methods. Both are served the same skills and the same BT schema, whose rules warn against these errors in prose; only 𝒞 is also served the templates.',
+    pairs: [
+      { prompt: 'Find the soda, place it on table_tabletop, then go to the closet.', meta: 'Search · task 10 · control', keys: ['s10_sonnet_mcore', 's10_sonnet_b1'] },
+      { prompt: 'Put the snacks in the pantry and close the pantry.', meta: 'Reactive · task 8 · the pantry shuts right after the robot opens it', keys: ['r08_sonnet_mcore', 'r08_sonnet_b1'] },
+    ],
+  },
+  {
+    title: 'The smaller model (Gemma4:31b, 𝒞)',
+    desc: 'One run that recovers from a world change, and one that shows Gemma’s most common failure.',
+    singles: ['r11_gemma_mcore', 'p14_gemma_mcore'],
   },
 ];
 
 const WHY = {
-  core60_sonnet_mcore_task31:
-    'A two-branch selector search. The pantry branch detects the bread, so the fridge branch is never ticked; the tree then goes to the table and places the bread.',
-  core60_sonnet_b1_task31:
-    'Nearly the same tree, with one extra node per branch: the guard <code>detected_objects contains bread</code>. <code>detect</code> writes instance names (<code>bread0</code>) to that key, so the guard fails even though the bread was found. The selector abandons the pantry, searches the fridge, and <code>detect</code> fails there. The difference between two almost identical trees is a single condition node. Gemma’s 𝒞∖ℛ tree for Core60 task 41 fails the same way.',
-  core60_gemma_mcore_task25:
-    'A plain sequence: go to the pantry, open it, detect, pick, go to the fridge, place.',
-  core60_gemma_b1_task25:
-    'The tree picks the bread, then tries to <code>open</code> the fridge while holding it. The skill schema says open and close need an empty gripper on this single-arm robot, and the fridge was already open. <code>open_fridge</code> fails and the run ends. Rootstocks order these steps structurally; 𝒞’s Runtime Failures are 0.2% (Sonnet) and 1.2% (Gemma) of task-runs, against 21.4% and 24.2% under 𝒞∖ℛ.',
-  lang50_sonnet_mcore_lang47:
-    'Reordered clauses, same structure: search the table, then the pantry, pick the snacks, and go to dining holding them.',
-  lang50_sonnet_b1_lang47:
-    'The search succeeds, but the tree ends with a <code>place</code> the prompt never asked for. <code>place</code> needs an object spawn to put the snacks on, and the robot is standing in the dining room, not at one, so it fails. The robot is in dining holding the snacks, so the goal holds, but the tree returned <code>FAILURE</code>, so the run is scored a failure.',
-  hard15_sonnet_mcore_hard11:
-    'The tree drawn in the paper’s Fig. 2: a search-then-deliver rootstock, extended with the return to the kitchen. It succeeds in 10 of 10 runs.',
-  hard15_sonnet_obtea_hard11:
-    'Stage 1 parsed the goal as <code>Holding(bread) ∧ On(bread,table) ∧ RobotNear(kitchen)</code>. A conjunction of literals cannot say “first … then”, so the goal asks to hold the bread and have it on the table at once. The compiled tree fails its first tick. LLM-OBTEA solves this task in 0 of 10 runs, with a correct prior.',
-  hard15_sonnet_mcore_hard08:
-    '<em>“Take the soda from the fridge to the table_tabletop, and leave the fridge as you found it.”</em> The fridge starts open. The tree returns and closes it, as the open/close bracketing of the retrieve-and-restore rootstock suggests, so the goal (fridge open) fails. This one task accounts for 20 of 𝒞’s 25 Hard15 goal mismatches across both models.',
-  hard15_sonnet_obtea_hard07:
-    '<em>“Open the fridge, take the butter to the desk_desktop, then go back and close the fridge.”</em> Stage 1 parsed <code>On(butter,desk) ∧ RobotNear(fridge)</code>: the goal language has no literal for a closed container. The tree delivers the butter and returns to the fridge, the tree succeeds, and the fridge is still open.',
-  prior30_sonnet_mcore_i03:
-    'No prior: the tree searches the pantry, then the fridge, finds the butter and puts it on the table.',
-  prior30_sonnet_obtea_i03:
-    'The incomplete prior omits the butter, so no action can establish where it is. The planner expands to a 686-node tree, whose only applicable rule navigates to <code>butter</code>, an object rather than a place. It retries until the 30 s budget runs out. Every incomplete-prior tree, for both models and in all ten runs, runs out its budget.',
-  prior30_sonnet_mcore_s04:
-    'Stale prior family: the prior LLM-OBTEA receives puts the bread on the desk. 𝒞 never sees a prior. It searches the pantry, finds the bread and delivers it. LLM-OBTEA’s tree for this task goes to the desk and fails in all 10 runs; its tree is in the explorer.',
-  core60_sonnet_obtea_task31:
-    'LLM-OBTEA with a correct prior: a priority list of rules, each guarded by the conditions that make it applicable, ticked in policy mode. Every tick re-evaluates from the goal condition down, which is why the upper rules flash on each tick. Its condition-to-fallback ratio on Core60 is 10, against 0 for 𝒞.',
+  p05_sonnet_mcore:
+    'The tree finds the butter and carries it to the dining room, then places it on the table there. The command asks the robot to bring the butter, so it must arrive still holding it; the tree returns SUCCESS with the goal unmet.',
+  p05_sonnet_obtea:
+    'Goal: <code>(Holding(butter) ∧ RobotNear(dining)) ∨ (Holding(butter) ∧ RobotNear(kitchen))</code>. The goal states the end condition exactly. The tree searches until it finds the butter in the fridge, picks it and goes to the dining room holding it.',
+  r09_sonnet_mcore:
+    'The tree delivers the bread and checks that it is on the table. The bread is then put back on the desk while the robot carries the soda. The tree delivers the soda and checks only the soda, so it returns SUCCESS with the bread no longer on the table.',
+  r09_sonnet_obtea:
+    'Goal: <code>On(bread,table) ∧ On(soda,table)</code>. The tree is re-evaluated from the goal on every tick. After it places the soda it no longer sees the bread on the table, so the rule for the bread applies again: it goes back to the desk and delivers the bread a second time. This tree has 14,009 nodes; its deepest running nodes are listed in place of a drawing.',
+  r20_sonnet_mcore:
+    'The robot sees the snacks on the desk; they are moved before it can pick them, so the pick fails. The search selector moves on to its next branch, the fridge, where it opens the door, finds the snacks and delivers them.',
+  r20_sonnet_obtea:
+    'Goal: <code>On(snacks,table)</code>. After the detect at the desk the tree records the snacks as seen there. Its action model searches each place once and never clears that record, so the pick rule at the desk fires again and again until the time limit.',
+  r11_sonnet_mcore:
+    'The fridge shuts while the robot carries the butter, so the place fails. The tree sets the butter down on the table, reopens the fridge with an empty hand, fetches the butter again, places it and closes the fridge.',
+  r11_sonnet_obtea:
+    'Goal: <code>On(butter,fridge) ∧ ¬Open(fridge)</code>. The robot arrives holding the butter at a fridge that has shut. Opening needs an empty hand, and the action model keeps a put-down only at a goal destination, so no rule applies and the tree returns FAILURE.',
+  l11_sonnet_mcore:
+    'The tree places the soda on the table, picks it up again, places it on the desk and goes to the kitchen, in the order the command gives.',
+  l11_sonnet_obtea:
+    'Goal: <code>On(soda,desk) ∧ RobotNear(kitchen)</code>. A goal describes only the end state, so the tree takes the soda straight to the desk. The end state matches, but the soda was never on the table.',
+  p16_sonnet_mcore:
+    'The tree checks the pantry first, then searches elsewhere. The butter is in the fridge, so it goes to the table.',
+  p16_sonnet_obtea:
+    'Goal: <code>On(butter,desk) ∨ On(butter,table)</code>. Either destination satisfies the goal wherever the butter was found. The tree finds it in the fridge and puts it on the desk, which the command reserves for butter found in the pantry.',
+  s16_sonnet_mcore:
+    'The tree first finds the soda (in the pantry) without touching it, then finds the bread (in the fridge) and places it in the pantry.',
+  s16_sonnet_obtea:
+    'The goal lists one alternative per place: bread and soda both on the desk, or both in the fridge, and so on. The tree makes the first one true by carrying both objects to the desk, so it moves the soda, which the command does not ask for. This tree has 22,719 nodes; its deepest running nodes are listed in place of a drawing.',
+  s01_sonnet_mcore:
+    'A selector with one detect-and-pick branch per place, followed by the delivery. The bread is on the desk in this run.',
+  s01_sonnet_obtea:
+    'Goal: <code>On(bread,table)</code>. The planner’s tree is a priority list of rules, each guarded by the conditions under which it applies, and it is re-evaluated from the goal down on every tick. It looks at the table, then the desk, and delivers the bread.',
+  s10_sonnet_mcore:
+    'The search selector keeps its place between ticks (<code>memory="true"</code>), so a branch that fails hands over to the next. The soda is on the desk.',
+  s10_sonnet_b1:
+    'The search selector here is <code>memory="false"</code> and its first child is a chain of actions. Every tick restarts that chain, which cancels the navigation to the desk that the second branch has just begun. The robot shuttles between the table and the desk until the time limit.',
+  r08_sonnet_mcore:
+    'The pantry shuts after the robot opens it. On returning with the snacks, the tree sets them down, reopens the pantry with an empty hand, fetches them again, places them and closes the pantry.',
+  r08_sonnet_b1:
+    'The tree opens the pantry once, at the start. The pantry shuts, and the robot comes back holding the snacks. The tree has no step that frees the hand to reopen it, so its pantry-open check fails and it returns FAILURE.',
+  r11_gemma_mcore:
+    'The same task and start state as the Sonnet replay above. Gemma’s tree follows the same rootstock and recovers the same way: set the butter down, reopen the fridge, fetch it again.',
+  p14_gemma_mcore:
+    'The root selector is <code>memory="false"</code> and its first child is the fridge chain. The snacks are in the pantry, so that chain fails; every later tick restarts it and cancels the search that follows. The tree runs until the time limit.',
 };
 
 // ─── State ────────────────────────────────────────────────────────────────────
@@ -93,7 +102,7 @@ const state = {
   env: 'pyrobosim',
   model: 'sonnet',
   method: 'mcore',
-  suite: 'core60',
+  suite: 'r',
   taskId: null,
   filter: 'all',
   search: '',
@@ -111,7 +120,10 @@ function badge(label, tone = '', title = '') {
 }
 function pct(x) { return `${x.toFixed(1)}%`; }
 function methodInfo(id) { return state.catalog.methods.find((m) => m.id === id); }
-function modelLabel(id) { return state.catalog.models.find((m) => m.id === id)?.label ?? id; }
+function modelLabel(id, env) {
+  if (env === 'panther' && state.catalog.hw_models?.[id]) return state.catalog.hw_models[id];
+  return state.catalog.models.find((m) => m.id === id)?.label ?? id;
+}
 function suiteLabel(id) { return state.catalog.suites[id]?.label ?? id; }
 
 async function loadBatch(name) {
@@ -122,22 +134,6 @@ async function loadBatch(name) {
     state.cache[name] = await res.json();
   }
   return state.cache[name];
-}
-
-// ─── MCP tools ────────────────────────────────────────────────────────────────
-
-function renderMcpTools() {
-  $('mcpTools').innerHTML = state.catalog.mcp_tools.map((t) => `
-    <div class="mcp-tool-card">
-      <div class="mcp-tool-card__head">
-        <code class="mcp-tool-card__name">${esc(t.served)}()</code>
-        <span class="mcp-tool-card__arrow">&rarr;</span>
-        <span class="mcp-tool-card__return">${esc(t.returns)}</span>
-        ${t.full_only ? '<span class="badge" title="Not served under 𝒞∖ℛ">𝒞 only</span>' : ''}
-      </div>
-      ${t.paper !== t.served ? `<div class="mcp-tool-card__alias">in the paper: <code>${esc(t.paper)}</code></div>` : ''}
-      <p class="mcp-tool-card__desc">${esc(t.desc)}</p>
-    </div>`).join('');
 }
 
 // ─── Contract ─────────────────────────────────────────────────────────────────
@@ -156,7 +152,11 @@ function paramList(params) {
 function vocabBlock(vocab, labels) {
   return `<div class="vocab">${Object.entries(labels).filter(([k]) => vocab[k]).map(([k, label]) => `
     <div class="vocab__row"><div class="vocab__label">${esc(label)}</div>
-    <div class="vocab__chips">${vocab[k].map((v) => `<code class="chip">${esc(v)}</code>`).join('')}</div></div>`).join('')}</div>`;
+    <div class="vocab__chips">${vocab[k].map((v) => {
+      if (typeof v !== 'object') return `<code class="chip">${esc(v)}</code>`;
+      const more = v.room_start ? `${v.room_start} – ${v.room_end}` : v.location ? `at ${v.location}` : v.room ? `in ${v.room}` : v.category ?? '';
+      return `<code class="chip">${esc(v.name)}${more ? `<small>${esc(more)}</small>` : ''}</code>`;
+    }).join('')}</div></div>`).join('')}</div>`;
 }
 
 function rootstockCard(r, extra = '') {
@@ -208,31 +208,41 @@ function renderContract() {
   const skills = `<div class="contract-table-wrap"><table class="contract-table">
     <thead><tr><th>Skill</th><th>Parameters</th><th>Description</th></tr></thead><tbody>
     ${sim.skills.map((s) => `<tr><td>${docCode(s.name, PYROBOSIM_ACTIONS)}</td><td>${paramList(s.params)}</td>
-      <td>${esc(s.description)}<details class="outputs"><summary>Blackboard outputs (${s.outputs.length})</summary>${s.outputs.map((o) => `<code>${esc(o)}</code>`).join(' ')}</details></td></tr>`).join('')}
+      <td>${esc(s.description)}
+      <div class="skill-facts"><strong>Needs:</strong> ${esc(s.needs)}<br><strong>Makes true:</strong> ${esc(s.makes_true)}</div>
+      <details class="outputs"><summary>Blackboard outputs (${s.outputs.length})</summary>${s.outputs.map((o) => `<code>${esc(o)}</code>`).join(' ')}</details></td></tr>`).join('')}
     </tbody></table></div>`;
-  const f = sim.format;
-  const format = `<div class="contract-table-wrap"><table class="contract-table">
-    <thead><tr><th>Element</th><th>Allowed</th></tr></thead><tbody>
-      <tr><td>Node types</td><td>${f.node_types.map((n) => docCode(n, PYTREES_DOCS[n])).join(' ')}</td></tr>
-      <tr><td>Composites</td><td>${docCode('sequence', PYTREES_DOCS.sequence)}, ${docCode('selector', PYTREES_DOCS.selector)}: <code>children</code>, <code>memory</code>. ${docCode('parallel', PYTREES_DOCS.parallel)}: <code>children</code>, <code>policy</code> (<code>success_on_all</code> | <code>success_on_one</code>)</td></tr>
-      <tr><td>Decorators</td><td>${f.decorators.map((n) => docCode(n, PYTREES_DOCS[n])).join(' ')} (one <code>child</code>; <code>retry</code> takes <code>num_failures</code>)</td></tr>
-      <tr><td>Conditions</td><td><code>key</code> <em>operator</em> <code>value</code> on the blackboard, with operators ${f.condition_operators.map((n) => `<code>${esc(n)}</code>`).join(' ')}</td></tr>
-      <tr><td>Blackboard</td><td>optional <code>blackboard.initial</code>; action <code>outputs</code> map results to keys</td></tr>
+  const f = sim.schema;
+  const attrs = (a) => Object.entries(a).map(([k, v]) => `<code>${esc(k)}</code> (${esc(v)})`).join(', ');
+  const nodeRow = (n) => `<tr><td>${docCode(n.name, PYTREES_DOCS[n.name.toLowerCase()])}</td><td>${attrs(n.attributes)}</td><td>${esc(n.behaviour)}</td></tr>`;
+  const format = `<p class="table-note">${esc(f.format)}. The robot builds each tree with py_trees' own XML parser.</p>
+    <div class="contract-table-wrap"><table class="contract-table">
+    <thead><tr><th>Node</th><th>Attributes</th><th>Behaviour</th></tr></thead><tbody>
+      ${f.composites.map(nodeRow).join('')}${f.decorators.map(nodeRow).join('')}
+      <tr><td><code>${esc(f.condition.tag)}</code></td><td>${attrs(f.condition.attributes)}</td><td>${esc(f.condition.behaviour)}</td></tr>
+      <tr><td><em>skill</em></td><td>${attrs(f.skill.attributes)}</td><td>${esc(f.skill.tag)}</td></tr>
     </tbody></table></div>
-    <ul class="format-notes">${f.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
+    <h4 class="contract-sub">State keys a Check can read</h4>
+    <ul class="format-notes">${Object.entries(f.state_keys).map(([k, v]) => `<li><code>${esc(k)}</code>: ${esc(v)}</li>`).join('')}</ul>
+    <h4 class="contract-sub">Rules</h4>
+    <ul class="format-notes">${f.rules.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+    <details class="raw-block"><summary>Example tree as served</summary><pre class="pre-code">${esc(f.example)}</pre></details>`;
   const rootstocks = `<div class="rootstock-cards">${sim.rootstocks.map((r) => rootstockCard(r, `
       <dl class="rootstock-meta">
         <dt>When to use</dt><dd>${esc(r.when_to_use)}</dd>
         <dt>Slots</dt><dd>${Object.entries(r.slots).map(([k, v]) => `<code>${esc(k)}</code>: ${esc(v)}`).join('<br>')}</dd>
-        <dt>Anti-pattern</dt><dd>${esc(r.anti_pattern)}</dd>
-      </dl>`)).join('')}</div>`;
+        ${Object.keys(r.optional_nodes).length ? `<dt>Optional nodes</dt><dd>${Object.entries(r.optional_nodes).map(([k, v]) => `<code>${esc(k)}</code>: ${esc(v)}`).join('<br>')}</dd>` : ''}
+        <dt>How to fill</dt><dd>${esc(r.fill)}</dd>
+        ${r.anti_pattern ? `<dt>Anti-pattern</dt><dd>${esc(r.anti_pattern)}</dd>` : ''}
+      </dl>
+      <details class="raw-block"><summary>Template as served</summary><pre class="pre-code">${esc(r.template)}</pre></details>`)).join('')}</div>`;
   const vocab = vocabBlock(sim.vocabulary, {
     rooms: 'Rooms', locations: 'Locations', object_spawns: 'Object spawns', object_categories: 'Object categories',
     objects: 'Objects', hallways: 'Hallways',
-  }) + '<p class="table-note">Names only. The agent is never told where an object is; it must find out at execution time with <code>detect</code>.</p>';
+  }) + '<p class="table-note">The agent is told which room each location is in and each object\'s category, but never where an object is; it must find out at execution time with <code>detect</code>.</p>';
 
   $('contract-sim').innerHTML =
-    block('Skill Library', `${sim.skills.length} skills · list_skills`, skills, true) +
+    block('Skill Library', `${sim.skills.length} skills · list_skills`, skills) +
     block('BT Format and Operators', `get_bt_format`, format) +
     block('Rootstock Templates', `${sim.rootstocks.length} rootstocks · list_rootstocks_tool`, rootstocks) +
     block('World Vocabulary', `list_world_entities`, vocab);
@@ -250,7 +260,7 @@ function renderContract() {
   const hwVocab = vocabBlock(hw.vocabulary, { locations: 'Locations', detection_classes: 'Detection classes' }) +
     '<p class="table-note">Location names containing the lab’s name are shown as <code>[lab]</code> for double-blind review.</p>';
   $('contract-hw').innerHTML =
-    block('Skill Library', `${hw.skills.length} skills · list_skills`, hwSkills, true) +
+    block('Skill Library', `${hw.skills.length} skills · list_skills`, hwSkills) +
     block('BT.CPP Operators', `${hw.operators.length} node types · get_bt_format`, hwOps) +
     block('Rootstock Templates', `${hw.rootstocks.length} rootstocks · list_rootstocks_tool`, hwRs) +
     block('World Vocabulary', 'list_world_entities', hwVocab);
@@ -276,32 +286,6 @@ function toneCell(c) {
 
 function renderTables() {
   const t = state.catalog.tables;
-  const head = `<thead>
-    <tr><th rowspan="2"></th><th colspan="3">Sonnet 5</th><th colspan="3" class="group-start">Gemma4:31b</th></tr>
-    <tr><th>LLM-OBTEA</th><th>𝒞∖ℛ</th><th class="col-full">𝒞</th><th class="group-start">LLM-OBTEA</th><th>𝒞∖ℛ</th><th class="col-full">𝒞</th></tr></thead>`;
-  const body = t.table1.map((sec) => `
-    <tr class="section-row"><td colspan="7"><strong>${esc(sec.suite)}</strong> <span class="muted-note">${esc(sec.note)}</span></td></tr>
-    ${sec.rows.map((r) => `<tr class="${r.level ? 'sub-row' : 'main-row'}"><td>${esc(r.label)}</td>
-      ${r.cells.map((c, i) => toneCell(c).replace('<td class="', `<td class="${i === 3 ? 'group-start ' : ''}${i === 2 || i === 5 ? 'col-full ' : ''}`)).join('')}</tr>`).join('')}`).join('');
-  $('table1').innerHTML = `<div class="table-tools"><button type="button" class="link-button" id="toggleSubRows" aria-pressed="false">Hide the archetype and variation rows</button></div>
-    <table class="results-table results-table--paper" id="table1Grid">${head}<tbody>${body}</tbody></table>`;
-  $('toggleSubRows').addEventListener('click', (e) => {
-    const hide = $('table1Grid').classList.toggle('hide-sub');
-    e.target.setAttribute('aria-pressed', String(hide));
-    e.target.textContent = hide ? 'Show the archetype and variation rows' : 'Hide the archetype and variation rows';
-  });
-
-  $('table2').innerHTML = `<table class="results-table results-table--paper">
-    <thead><tr><th>Model</th><th>Method</th><th>Never valid</th><th>Runtime failure</th><th>Goal mismatch</th><th>Failure rate</th></tr></thead>
-    <tbody>${t.table2.map((r, i) => `<tr class="${i === 3 ? 'row-sep' : ''}"><td>${esc(r.model)}</td><td>${esc(r.method)}</td>
-      <td>${esc(r.never_valid)}</td><td>${esc(r.runtime)}</td><td>${esc(r.goal_mismatch)}</td><td><strong>${esc(r.failure_rate)}</strong></td></tr>`).join('')}</tbody></table>`;
-
-  $('table3').innerHTML = `<table class="results-table results-table--paper">
-    <thead><tr><th rowspan="2">Prior</th><th rowspan="2">Method</th><th colspan="2">Sonnet 5</th><th colspan="2" class="group-start">Gemma4:31b</th></tr>
-    <tr><th>Success (%)</th><th>Nodes</th><th class="group-start">Success (%)</th><th>Nodes</th></tr></thead>
-    <tbody>${t.table3.map((r, i) => `<tr class="${i % 2 === 0 && i ? 'row-sep' : ''}"><td>${i % 2 === 0 ? esc(r.prior) : ''}</td><td>${esc(r.method)}</td>
-      ${toneCell(r.sonnet)}<td>${esc(r.sonnet_nodes)}</td>${toneCell(r.gemma).replace('<td class="', '<td class="group-start ')}<td>${esc(r.gemma_nodes)}</td></tr>`).join('')}</tbody></table>`;
-
   $('tableHw').innerHTML = `<table class="results-table results-table--paper">
     <thead><tr><th rowspan="2">Method</th><th rowspan="2">Model</th><th colspan="2">Nav (3)</th><th colspan="2">React (4)</th><th colspan="2">Track (3)</th><th colspan="2">Multi (4)</th></tr>
     <tr>${'<th>V</th><th>S</th>'.repeat(4)}</tr></thead>
@@ -446,7 +430,7 @@ class LivePlayer {
       </div>
       <div class="live-tree-col">
         ${h.svg ? '<div class="live-tree__bar"><button type="button" class="link-button live-fit">Fit whole tree</button></div>' : ''}
-        <div class="live-tree bt-live">${h.svg ?? `<div class="bt-tree-empty">This ${h.nodes}-node tree is too large to draw here; below is its running branch, root first. The full tree is in the <a href="#explorer" data-open="${esc(h.cell)}|${esc(h.task_id)}">explorer</a>.</div><ol class="live-branch"></ol>`}</div>
+        <div class="live-tree bt-live">${h.svg ?? `<div class="bt-tree-empty">This ${h.nodes.toLocaleString('en-US')}-node tree is too large to draw here; below are the deepest nodes that are running or have just failed. The full tree is in the <a href="#explorer" data-open="${esc(h.cell)}|${esc(h.task_id)}">explorer</a>.</div><ol class="live-branch"></ol>`}</div>
       </div>`;
     this.branch = this.el.querySelector('.live-branch');
     this.treeBox = this.el.querySelector('.live-tree');
@@ -548,39 +532,47 @@ class LivePlayer {
     const t = this.video.currentTime;
     if (this.video.duration) this.scrub.value = String(Math.round((t / this.video.duration) * 1000));
     const idx = this.tickIndex(t);
-    const s = idx >= 0 ? this.trace.ticks[idx].s : null;
     const tr = this.trace;
+    const tick = idx >= 0 ? tr.ticks[idx] : null;
+    const s = tick && !tr.sparse ? tick.s : null;
+    const nameOf = (i) => (tr.sparse ? tr.nodes[i] : tr.nodes[i].name).split('.').pop();
+    const r = this.h.replay;
     if (idx < 0) {
       this.clock.textContent = `${t.toFixed(1)} s`;
       this.active.textContent = t < tr.bt_start_s ? 'Tree not started.' : '';
     } else {
       this.clock.textContent = `${t.toFixed(1)} s · tick ${idx + 1} of ${tr.ticks.length}`;
       const running = [];
-      for (let i = 0; i < s.length; i++) if (s[i] === 'R') running.push(this.h.names[i]);
+      if (tr.sparse) tick.r.forEach((i) => running.push(nameOf(i)));
+      else for (let i = 0; i < s.length; i++) if (s[i] === 'R') running.push(nameOf(i));
       if (t >= tr.bt_end_s) {
-        const r = tr.replay;
         this.active.innerHTML = r.exec_status === 'SUCCESS'
           ? `Tree returned <strong>SUCCESS</strong>; goal ${r.goal_satisfied ? 'met' : '<strong>not met</strong>'}.`
           : r.exec_status === 'TIMEOUT'
             ? `<strong>TIMEOUT</strong>: the ${tr.settings.timeout_s} s budget ran out.`
             : `Tree returned <strong>FAILURE</strong>${r.failed_node ? ` at <code>${esc(r.failed_node)}</code>` : ''}.`;
       } else {
-        const shown = running.filter((n) => n !== 'sequence' && n !== 'selector');
         this.active.innerHTML = running.length
-          ? `running: ${(shown.length ? shown : running).slice(-2).map((n) => `<code>${esc(n)}</code>`).join(' › ')}`
+          ? `running: ${running.slice(-2).map((n) => `<code>${esc(n)}</code>`).join(' › ')}`
           : 'between ticks';
       }
     }
-    if (s === this.last) return;
-    this.last = s;
+    if (tick === this.last) return;
+    this.last = tick;
     this.follow(s ? s.lastIndexOf('R') : -1);
     if (this.branch) {
-      const rows = [];
-      if (s) for (let i = 0; i < s.length; i++) {
-        if (s[i] === 'R' || s[i] === 'F') {
-          rows.push(`<li class="st-${s[i]}" style="--d:${this.h.depths[i]}"><code>${esc(this.h.names[i])}</code> <span>${STATUS_WORD[s[i]]}</span></li>`);
-        }
+      const marked = [];
+      if (tr.sparse && tick) {
+        tick.r.forEach((i) => marked.push([i, 'R']));
+        tick.f.forEach((i) => marked.push([i, 'F']));
+        marked.sort((a, b) => a[0] - b[0]);
+      } else if (s) {
+        for (let i = 0; i < s.length; i++) if (s[i] === 'R' || s[i] === 'F') marked.push([i, s[i]]);
       }
+      // Deep trees indent by their rank among the listed nodes' depths, not by raw depth.
+      const levels = [...new Set(marked.map(([i]) => tr.depths[i]))].sort((a, b) => a - b);
+      const rows = marked.map(([i, c]) =>
+        `<li class="st-${c}" style="--d:${Math.min(levels.indexOf(tr.depths[i]), 12)}"><code>${esc(nameOf(i))}</code> <span>${STATUS_WORD[c]}</span></li>`);
       this.branch.innerHTML = rows.slice(0, 40).join('') || '<li class="muted-note">No node ticked yet.</li>';
     }
     for (let i = 0; i < this.nodes.length; i++) {
@@ -598,26 +590,33 @@ class LivePlayer {
   }
 }
 
+function worldChangeText(e) {
+  const what = e.change === 'close_location' ? `the ${e.location} shuts`
+    : e.change === 'move_object' ? `${e.object} is moved from ${e.from} to ${e.to}` : e.change;
+  return `${what} at ${Number(e.t).toFixed(1)} s`;
+}
+
 function liveCard(key, compact = false) {
   const h = state.catalog.highlights[key];
   if (!h) return '';
-  const m = h.cell.split('_');
-  const method = methodInfo(m[2]);
+  const b = state.catalog.batches.find((x) => x.name === h.cell);
+  const method = methodInfo(b.method);
   const ok = h.recorded.success;
   const tag = ok ? '<span class="gallery-tag gallery-tag--good">Success</span>'
     : `<span class="gallery-tag gallery-tag--bad">${esc(h.recorded.exec_status === 'SUCCESS' ? 'Goal mismatch' : h.recorded.exec_status === 'TIMEOUT' ? 'Timeout' : 'Runtime failure')}</span>`;
   return `<figure class="gallery-card live-card ${ok ? 'gallery-card--success' : 'gallery-card--fail'}${compact ? ' live-card--stacked' : ''}">
     <div class="live-card__head">
       <span class="live-card__method">${esc(method.symbol)}</span>
-      <span class="gallery-meta">${esc(modelLabel(m[1]))} · ${esc(method.label)} · ${esc(suiteLabel(m[0]))}</span>
+      <span class="gallery-meta">${esc(modelLabel(b.model))} · ${esc(method.label)} · ${esc(suiteLabel(b.suite))} · run ${esc(h.run)}</span>
       ${tag}
     </div>
     <div class="live-player" data-live="${esc(key)}"></div>
     <figcaption>
       ${compact ? '' : `<p class="live-card__prompt">“${esc(h.prompt)}”</p>`}
       <p>${WHY[key] ?? ''}</p>
+      ${h.events.length ? `<p class="live-card__event">World change: ${h.events.map(worldChangeText).map(esc).join('; ')}.</p>` : ''}
       <p class="live-card__links"><a href="#explorer" data-open="${esc(h.cell)}|${esc(h.task_id)}">Open in the explorer</a>
-      · ${esc(h.nodes)} nodes · replay matched the recorded run</p>
+      · ${esc(h.nodes.toLocaleString('en-US'))} nodes · ${esc(h.seconds)} s · replay matched the recorded run</p>
     </figcaption>
   </figure>`;
 }
@@ -661,7 +660,7 @@ function setOptions(select, items, selected) {
 function syncSelectors() {
   const envs = [...new Set(state.catalog.batches.map((b) => b.environment))];
   setOptions($('envSelect'), envs.map((e) => ({ value: e, label: e === 'panther' ? 'Panther (hardware)' : 'PyRoboSim (simulation)' })), state.env);
-  setOptions($('modelSelect'), state.catalog.models.map((m) => ({ value: m.id, label: m.label })), state.model);
+  setOptions($('modelSelect'), state.catalog.models.map((m) => ({ value: m.id, label: modelLabel(m.id, state.env) })), state.model);
   const avail = batchesFor(state.env, state.model);
   const suites = [...new Set(avail.map((b) => b.suite))];
   if (!suites.includes(state.suite)) state.suite = suites[0];
@@ -677,7 +676,7 @@ function renderSummary(batch) {
     <div class="stat-tile__value">${value}</div>${note ? `<div class="stat-tile__note">${esc(note)}</div>` : ''}</div>`;
   const m = methodInfo(batch.method);
   const tiles = [
-    tile('Cell', `${esc(m.symbol)} · ${esc(suiteLabel(batch.suite))}`, `${modelLabel(batch.model)}`),
+    tile('Cell', `${esc(m.symbol)} · ${esc(suiteLabel(batch.suite))}`, `${modelLabel(batch.model, batch.environment)}`),
     tile('Tasks', batch.count),
   ];
   if (batch.environment === 'panther') {
@@ -685,19 +684,15 @@ function renderSummary(batch) {
     tiles.push(tile('Success', 'observed', 'see the hardware table'));
   } else {
     const ten = batch.ten_runs;
-    tiles.push(tile('Valid@1, run 1', batch.run01.valid_at_1 == null ? 'n/a' : `${batch.run01.valid_at_1}/${batch.count}`,
-      ten.valid_mean == null ? 'grounded by construction' : `10 runs: ${ten.valid_mean.toFixed(1)} ± ${ten.valid_sd.toFixed(1)}%`));
-    tiles.push(tile('Success, run 1', `${batch.run01.success}/${batch.count}`, `10 runs: ${ten.success_mean.toFixed(1)} ± ${ten.success_sd.toFixed(1)}%`));
+    const sh = batch.shown;
+    const ms = (k) => `${ten[k + '_mean'].toFixed(1)} ± ${ten[k + '_sd'].toFixed(1)}%`;
+    tiles.push(tile(`Valid@1, run ${sh.run}`, sh.valid_at_1 == null ? 'n/a' : `${sh.valid_at_1}/${batch.count}`,
+      ten.valid_mean == null ? 'grounded by construction' : `10 runs: ${ms('valid')}`));
+    tiles.push(tile(`Success, run ${sh.run}`, `${sh.success}/${batch.count}`, `10 runs: ${ms('success')}`));
+    tiles.push(tile('Control tasks', `${sh.control[0]}/${sh.control[1]}`, `10 runs: ${ms('control')}`));
+    tiles.push(tile('Test tasks', `${sh.test[0]}/${sh.test[1]}`, `10 runs: ${ms('test')}`));
   }
   $('batchSummary').innerHTML = `<div class="batch-stat-row">${tiles.join('')}</div>`;
-}
-
-function renderRootstocksPanel(batch) {
-  const show = batch.method === 'mcore' && batch.environment === 'pyrobosim';
-  $('rootstocksPanel').hidden = !show;
-  $('rootstocksView').innerHTML = show ? state.catalog.contract.sim.rootstocks.map((r) => `
-    <article class="rootstock-card"><div class="rootstock-card__head"><h4><code>${esc(r.name)}</code></h4></div>
-    <div class="rootstock-card__svg">${r.svg}</div><p class="rootstock-card__desc">${esc(r.description)}</p></article>`).join('') : '';
 }
 
 function taskOutcome(task, panther) {
@@ -714,6 +709,8 @@ function filteredTasks(tasks, panther) {
       case 'fail': return panther ? false : !t.success;
       case 'success': return panther ? true : t.success;
       case 'invalid1': return t.valid_at_1 === false;
+      case 'control': return t.split === 'control';
+      case 'test': return t.split === 'test';
       default: return true;
     }
   });
@@ -725,9 +722,10 @@ function renderTaskList(batch, detail) {
   $('taskListMeta').textContent = `${tasks.length} of ${detail.tasks.length}`;
   if (!tasks.some((t) => t.id === state.taskId)) state.taskId = tasks[0]?.id ?? null;
   $('taskList').innerHTML = tasks.length ? tasks.map((t) => {
-    const num = detail.tasks.indexOf(t) + 1;
+    const num = t.num ?? detail.tasks.indexOf(t) + 1;
     const extra = [
-      t.variation ? badge(t.variation) : t.prior ? badge(`${t.prior} prior`) : badge(t.archetype ?? ''),
+      panther ? badge(t.archetype ?? '') : splitBadge(t),
+      !panther && t.objects === 'multi' ? badge('2 objects') : '',
       taskOutcome(t, panther),
       !panther && t.valid_at_1 === false ? badge('1st invalid', 'warn', 'The first submission failed validation') : '',
       !panther ? badge(`${t.runs_succeeded}/${t.runs} runs`, t.runs_succeeded === t.runs ? '' : t.runs_succeeded === 0 ? 'bad' : 'warn', 'Runs, of ten, in which this task succeeded') : '',
@@ -741,18 +739,69 @@ function renderTaskList(batch, detail) {
   }).join('') : '<div class="task-list-empty">No tasks match this filter.</div>';
 }
 
+function splitBadge(t) {
+  return t.split === 'control'
+    ? badge('Control', '', 'Tasks 01–10 of the suite')
+    : badge('Test', 'live', 'Tasks 11–25 of the suite');
+}
+
 function successSpecHtml(spec) {
   if (spec == null) return '';
-  const phrase = (k, v) => {
-    if (k === 'all_of' || k === 'any_of') {
-      return `<strong>${k === 'all_of' ? 'All of' : 'Any of'}:</strong><ul>${v.map((x) => `<li>${successSpecHtml(x)}</li>`).join('')}</ul>`;
-    }
-    if (v && typeof v === 'object') {
-      return `<code>${esc(k)}</code>: ${Object.entries(v).map(([a, b]) => `${esc(a)} = <code>${esc(b)}</code>`).join(', ')}`;
-    }
+  if (Array.isArray(spec)) return `<ul>${spec.map((x) => `<li>${successSpecHtml(x)}</li>`).join('')}</ul>`;
+  if (typeof spec !== 'object') return `<code>${esc(spec)}</code>`;
+  const flat = (v) => v && typeof v === 'object' && !Array.isArray(v)
+    && Object.values(v).every((x) => x === null || typeof x !== 'object');
+  return Object.entries(spec).map(([k, v]) => {
+    if (k === 'all_of' || k === 'any_of') return `<strong>${k === 'all_of' ? 'All of' : 'Any of'}:</strong>${successSpecHtml(v)}`;
+    if (flat(v)) return `<code>${esc(k)}</code>: ${Object.entries(v).map(([a, b]) => `${esc(a)} = <code>${esc(b)}</code>`).join(', ')}`;
+    if (v && typeof v === 'object') return `<code>${esc(k)}</code>:<div class="spec-nest">${successSpecHtml(v)}</div>`;
     return `<code>${esc(k)}</code>: <code>${esc(v)}</code>`;
-  };
-  return Object.entries(spec).map(([k, v]) => phrase(k, v)).join('<br>');
+  }).join('<br>');
+}
+
+function stateHtml(st) {
+  if (!st) return '—';
+  const objs = Object.entries(st.objects).map(([n, loc]) => `<li><code>${esc(n)}</code> at <code>${esc(loc)}</code></li>`).join('');
+  const closed = ['fridge', 'pantry'].filter((c) => !st.open.includes(c));
+  return `Robot at <code>${esc(st.robot)}</code>${st.held ? `, holding <code>${esc(st.held)}</code>` : ''}.
+    ${closed.length ? `Closed: ${closed.map((c) => `<code>${c}</code>`).join(', ')}.` : 'Fridge and pantry open.'}<ul>${objs}</ul>`;
+}
+
+function worldChangeHtml(wc) {
+  const fired = wc.fired.map((e) => {
+    const what = e.change === 'close_location' ? `<code>${esc(e.location)}</code> shut`
+      : e.change === 'move_object' ? `<code>${esc(e.object)}</code> moved from <code>${esc(e.from)}</code> to <code>${esc(e.to)}</code>`
+      : `<code>${esc(e.change)}</code>`;
+    return `<li>${what} at ${Number(e.run_s).toFixed(1)} s (tick ${esc(e.during_tick)}), just before <code>${esc(e.before_action)}</code></li>`;
+  }).join('');
+  const note = wc.fired.length ? `<strong>Fired in this run:</strong><ul>${fired}</ul>`
+    : '<strong>Did not fire in this run:</strong> the tree never reached the point that triggers it.';
+  return `${esc(wc.text)}<br>${note}`;
+}
+
+function obteaHtml(o, task) {
+  const tries = o.attempts.map((a, i) => `<li>${a.feedback ? `<span class="obtea-feedback">Feedback sent: ${esc(a.feedback)}</span><br>` : ''}
+    <span class="obtea-label">Answer ${i + 1}</span> <code>${esc(a.raw)}</code>
+    ${a.error ? `<br><span class="obtea-error">Rejected: ${esc(a.error)}</span>` : ''}</li>`).join('');
+  const goal = o.goal ? `<code>${esc(o.goal)}</code>${o.alternatives > 1 ? ` (${o.alternatives} alternatives)` : ''}` : 'none: no answer parsed as a goal';
+  const plan = !o.goal ? 'not run'
+    : o.planned ? `tree built in ${Number(o.plan_s).toFixed(2)} s, ${esc(o.planner_nodes)} planner nodes`
+    : `no tree: ${esc(o.plan_error ?? task.failure_notes ?? 'planner did not finish')}`;
+  return `<div class="spec-card"><div class="spec-card__title">Stage 1 · the LLM's goal statement</div><ol class="obtea-tries">${tries}</ol></div>
+    <div class="spec-card"><div class="spec-card__title">Goal given to the planner</div>${goal}</div>
+    <div class="spec-card"><div class="spec-card__title">Stage 2 · OBTEA planner</div>${plan}</div>`;
+}
+
+function actionLogHtml(task) {
+  if (!task.actions?.length) return '';
+  const rows = task.actions.map(([t, action, params, ok, message, node]) => `<tr class="${ok ? '' : 'is-fail'}">
+    <td>${Number(t).toFixed(1)}</td><td><code>${esc(action)}</code></td><td>${esc(params)}</td>
+    <td>${ok ? 'ok' : 'failed'}</td><td>${esc(message ?? '')}</td><td><code>${esc(node)}</code></td></tr>`).join('');
+  const more = task.actions_total > task.actions.length
+    ? `<p class="panel-meta">First ${task.actions.length} of ${task.actions_total} actions shown.</p>` : '';
+  return `<details class="raw-block"><summary>Action log (${task.actions_total} actions)</summary>
+    <div class="action-log"><table><thead><tr><th>t (s)</th><th>Action</th><th>Parameters</th><th>Result</th><th>Message</th><th>Node</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>${more}</details>`;
 }
 
 function card(label, value, tone = '') {
@@ -773,17 +822,18 @@ function renderTaskDetail(batch, detail) {
     $('taskSpecView').innerHTML = '';
     $('resultSummaryView').innerHTML = '';
     $('taskLive').innerHTML = '';
+    $('taskExtra').innerHTML = '';
     $('taskIdMeta').textContent = '';
     return;
   }
   $('taskIdMeta').textContent = task.id;
   $('taskPrompt').textContent = task.prompt;
   $('taskBadgeRow').innerHTML = [
-    badge(task.archetype ?? ''),
-    task.variation ? badge(task.variation) : '',
-    task.prior ? badge(`${task.prior} prior`) : '',
+    panther ? badge(task.archetype ?? '') : splitBadge(task),
+    !panther && task.objects === 'multi' ? badge('2 objects') : '',
     taskOutcome(task, panther),
   ].join('');
+  $('taskExtra').innerHTML = '';
   $('taskLive').innerHTML = task.live
     ? `<p class="live-link">A live replay of this tree is in the gallery. <a href="#live" data-live-jump="${esc(task.live)}">Watch it with the tree ticking ▶</a></p>` : '';
 
@@ -792,15 +842,20 @@ function renderTaskDetail(batch, detail) {
     wrap.innerHTML = task.svg;
   } else if (task.bt || task.xml) {
     wrap.className = 'bt-tree-empty';
-    wrap.innerHTML = `This tree has ${task.nodes} nodes, too many to draw legibly. Its full specification is below.`;
+    wrap.innerHTML = `This tree has ${task.nodes.toLocaleString()} nodes, too many to draw legibly. Its full specification is below.`;
+  } else if (task.bt_file) {
+    wrap.className = 'bt-tree-empty';
+    wrap.innerHTML = `This tree has ${task.nodes.toLocaleString()} nodes (${(task.xml_bytes / 1e6).toFixed(1)} MB of XML), too many to show here.`;
   } else {
     wrap.className = 'bt-tree-empty';
-    wrap.innerHTML = 'No tree was executed: no submission for this task passed validation.';
+    wrap.innerHTML = batch.method === 'obtea' ? 'No tree was produced for this task, so nothing was executed.'
+      : 'No tree was executed: no submission for this task passed validation.';
   }
   $('btZoom').hidden = !task.svg;
   $('btZoom').textContent = state.zoom ? 'Fit to width' : 'Actual size';
-  $('btFormatMeta').textContent = panther ? `BT.CPP XML · ${task.nodes ?? '—'} nodes` : task.bt ? `PyTrees JSON · ${task.nodes} nodes` : '';
-  $('btRawView').textContent = panther ? (task.xml || '(none)') : task.bt ? JSON.stringify(task.bt, null, 2) : '(none)';
+  $('btFormatMeta').textContent = panther ? `BT.CPP XML · ${task.nodes ?? '—'} nodes`
+    : task.nodes ? `py_trees XML · ${task.nodes.toLocaleString()} nodes${task.svg ? ' · ⟳ marks memory="false": restarted from its first child every tick' : ''}` : '';
+  $('btRawView').textContent = task.xml || (task.bt_file ? '(too large to show here)' : '(none)');
 
   if (panther) {
     $('taskSpecView').innerHTML = `<div class="spec-card"><div class="spec-card__title">Category</div>${esc(task.archetype)}</div>
@@ -817,8 +872,11 @@ function renderTaskDetail(batch, detail) {
 
   $('taskSpecView').innerHTML = `
     <div class="spec-card"><div class="spec-card__title">Goal condition</div>${successSpecHtml(task.success_spec)}</div>
-    ${task.mechanism ? `<div class="spec-card"><div class="spec-card__title">Prior given to LLM-OBTEA</div>${esc(task.prior)}: ${esc(task.mechanism)}</div>` : ''}
-    <div class="spec-card"><div class="spec-card__title">Time budget</div>${{ core60: 60, lang50: 60, hard15: 120, prior30: 30 }[batch.suite]} s at realtime factor 5</div>`;
+    ${task.world_change ? `<div class="spec-card"><div class="spec-card__title">World change during the run</div>${worldChangeHtml(task.world_change)}</div>` : ''}
+    <div class="spec-card"><div class="spec-card__title">Start of this run</div>${stateHtml(task.start)}</div>
+    <div class="spec-card"><div class="spec-card__title">Time budget</div>${esc(task.timeout_s)} s at realtime factor 5</div>`;
+  $('taskExtra').innerHTML = (task.obtea ? `<div class="detail-section"><div class="detail-section__head"><h4>From instruction to goal</h4></div>
+    <div class="spec-grid">${obteaHtml(task.obtea, task)}</div></div>` : '') + actionLogHtml(task);
 
   const exec = task.exec_status;
   $('resultSummaryView').innerHTML = [
@@ -832,6 +890,7 @@ function renderTaskDetail(batch, detail) {
     task.failed_node ? card('First failing node', `<code>${esc(task.failed_node)}</code>`) : '',
     task.tick_count != null ? card('Ticks · runtime', `${task.tick_count} · ${(task.runtime_ms / 1000).toFixed(1)} s`) : '',
     card('Success over 10 runs', `${task.runs_succeeded}/${task.runs}`),
+    task.end ? card('End of this run', `<div class="result-card__note">${stateHtml(task.end)}</div>`) : '',
     card('Tree file', `<code>${esc(task.bt_file ?? '—')}</code>`),
   ].join('');
 }
@@ -841,7 +900,6 @@ async function renderExplorer() {
   const batch = currentBatch();
   if (!batch) return;
   renderSummary(batch);
-  renderRootstocksPanel(batch);
   $('taskList').innerHTML = '<div class="task-list-empty">Loading…</div>';
   let detail;
   try {
@@ -891,7 +949,7 @@ function openInExplorer(cell, taskId) {
   if (!b) return;
   Object.assign(state, { env: b.environment, model: b.model, method: b.method, suite: b.suite, taskId, filter: 'all' });
   renderExplorer();
-  $('explorer').scrollIntoView({ behavior: 'smooth' });
+  goTo('#explorer', true);
 }
 
 document.addEventListener('click', (e) => {
@@ -907,6 +965,7 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     const el = document.querySelector(`.live-player[data-live="${CSS.escape(jump.dataset.liveJump)}"]`);
     if (!el) return;
+    goTo('#live', true);
     el.closest('details').open = true;
     el.closest('.live-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.player.toggle();
@@ -944,36 +1003,166 @@ async function renderVideoBt() {
   }
 }
 
-// ─── Navigation bar ───────────────────────────────────────────────────────────
+// ─── Baseline action model ────────────────────────────────────────────────────
 
-(function topbar() {
-  const bar = $('topbar');
-  const links = [...bar.querySelectorAll('.topbar__links a')];
-  const sections = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  const hero = $('top');
-  new IntersectionObserver(([entry]) => bar.classList.toggle('is-visible', !entry.isIntersecting))
-    .observe(hero);
-  let queued = false;
-  const mark = () => {
-    queued = false;
-    const y = bar.offsetHeight + 24;
-    let current = null;
-    for (const sec of sections) if (sec.getBoundingClientRect().top <= y) current = sec;
-    links.forEach((a) => {
-      const on = current && a.getAttribute('href') === `#${current.id}`;
-      a.classList.toggle('is-current', Boolean(on));
-      if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+function renderBaselineModel() {
+  const bm = state.catalog.baseline_model;
+  const list = (xs) => xs.map((x) => `<code>${esc(x)}</code>`).join(' ');
+  const fact = (title, body) => `<div class="spec-card"><div class="spec-card__title">${esc(title)}</div>${body}</div>`;
+  $('bmFacts').innerHTML = [
+    fact('Places (navigation targets)', `Rooms: ${list(bm.entities.rooms)}<br>Locations: ${list(bm.entities.locations)}`),
+    fact('Objects and containers', `Objects: ${list(bm.entities.objects)}<br>Containers: ${list(bm.entities.containers)}`),
+    fact('Goal predicates', `${bm.predicates.filter((p) => p.goal).map((p) => `<code>${esc(p.signature)}</code>`).join(' ')}
+      <br>What a task can ask to be true at the end.`),
+    fact('Planner-only predicates', `${bm.predicates.filter((p) => !p.goal).map((p) => `<code>${esc(p.signature)}</code>`).join(' ')}
+      <br>Used to search. The LLM cannot name them in a goal.`),
+    fact('Size', `${bm.size.schemas} schemas, ${bm.size.predicates} predicates, ${bm.size.grounded_actions} grounded actions, ${bm.size.distinct_literals} distinct facts`),
+  ].join('');
+  const cell = (xs) => xs.length ? xs.map((x) => `<code>${esc(x)}</code>`).join('<br>') : '—';
+  $('bmSchemas').innerHTML = `<thead><tr><th>Action</th><th>Skill</th><th>Preconditions</th><th>Adds</th><th>Deletes</th></tr></thead>
+    <tbody>${bm.schemas.map((a) => `<tr><td><code>${esc(a.name)}</code></td><td>${esc(a.skill)}</td>
+      <td>${cell(a.pre)}</td><td>${cell(a.add)}</td><td>${cell(a.del)}</td></tr>`).join('')}</tbody>`;
+  $('bmAttempts').textContent = bm.max_attempts;
+  $('bmBudget').textContent = bm.plan_budget_s;
+  $('bmGroundedSummary').textContent = `All ${bm.grounded.length} grounded actions`;
+  $('bmGrounded').textContent = bm.grounded.map((a) =>
+    `${a.name}\n  pre: ${a.pre.join(', ') || '-'}\n  add: ${a.add.join(', ')}\n  del: ${a.del.join(', ')}`).join('\n\n');
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+// One page; only the sections of the current tab are shown. The address names a
+// tab or a section (#results, #contract), so links and the Back button work.
+
+const TABS = {
+  overview: ['abstract', 'method', 'headline'],
+  setup: ['setup', 'contract', 'baseline'],
+  results: ['results', 'ooc'],
+  demos: ['video', 'live'],
+  explorer: ['explorer'],
+  code: ['code', 'bibtex'],
+};
+
+function tabOf(id) {
+  if (TABS[id]) return id;
+  return Object.keys(TABS).find((t) => TABS[t].includes(id)) ?? 'overview';
+}
+
+function showTab(tab) {
+  Object.entries(TABS).forEach(([t, ids]) => ids.forEach((id) => { if ($(id)) $(id).hidden = t !== tab; }));
+  document.querySelector('.split').hidden = tab !== 'overview';
+  $('top').hidden = tab !== 'overview';
+  document.querySelectorAll('[data-tab-link]').forEach((a) => {
+    const on = a.dataset.tabLink === tab;
+    a.classList.toggle('is-current', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  // On a narrow screen the tab bar scrolls: keep the current tab in view.
+  const box = document.querySelector('.topbar__links');
+  const cur = box.querySelector('.is-current');
+  if (cur) box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2;
+  if (tab !== 'demos') document.querySelectorAll('video').forEach((v) => v.pause());
+  // Trees are sized to their box, which has no width while its tab is hidden.
+  window.dispatchEvent(new Event('resize'));
+}
+
+// Show what the address names: its tab, then the section itself, opened if folded.
+function route(y) {
+  const id = location.hash.slice(1);
+  const tab = tabOf(id);
+  showTab(tab);
+  const el = id ? $(id) : null;
+  const fold = el?.querySelector('details.fold');
+  if (fold) fold.open = true;
+  $('backLink').hidden = !history.state?.jumped;
+  if (y != null) window.scrollTo({ top: y, behavior: 'instant' });
+  else if (el && TABS[tab][0] !== id) el.scrollIntoView({ behavior: 'instant' });
+  else window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+// jumped: followed a link inside the text, so offer the way back.
+function goTo(hash, jumped, show = true) {
+  history.replaceState({ ...history.state, y: window.scrollY }, '');
+  history.pushState({ jumped }, '', hash);
+  if (show) route(); else { showTab(tabOf(hash.slice(1))); $('backLink').hidden = !jumped; }
+}
+
+history.scrollRestoration = 'manual';
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || a.getAttribute('href').length < 2) return;
+  if (a.dataset.open || a.dataset.liveJump) return;
+  e.preventDefault();
+  goTo(a.getAttribute('href'), !a.closest('#topbar'));
+});
+window.addEventListener('popstate', () => route(history.state?.y));
+$('backLink').addEventListener('click', () => history.back());
+route();
+
+
+// ─── Clickable terms ──────────────────────────────────────────────────────────
+// The first mention of each term in a section opens a short definition with a
+// link to where it is explained.
+
+const TERMS = [
+  { re: /\brootstocks?\b/i, href: '#contract', open: 'Rootstock Templates',
+    text: 'Reusable behavior-tree templates that the robot serves with its contract. The agent fills their slots.' },
+  { re: /\bcontracts?\b(?!-)/i, href: '#contract',
+    text: 'What the robot exposes to the agent over MCP: its skill library, the permitted BT operators, rootstock templates and the world vocabulary.' },
+  { re: /\bLLM-OBTEA\b/, href: '#baseline',
+    text: 'The hybrid symbolic–LLM baseline. An LLM turns the instruction into a logic goal, and a planner builds the tree from an action model.' },
+  { re: /\bcontrol tasks?\b/i, href: '#setup',
+    text: 'Tasks 1–10 of each suite: the baseline’s goal language and action model can express them.' },
+  { re: /\btest tasks?\b/i, href: '#setup',
+    text: 'Tasks 11–25 of each suite: outside what the baseline can express.' },
+];
+
+function markTerms() {
+  const pop = $('termPop');
+  document.querySelectorAll('main section[id]').forEach((sec) => {
+    if (sec.id === 'explorer' || sec.id === 'bibtex') return;
+    TERMS.forEach((term, k) => {
+      // A definition is not offered in the section that defines the term.
+      if (term.href === `#${sec.id}`) return;
+      const walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (term.re.test(n.data) && n.parentElement.closest('p, li, dd, figcaption')
+          && !n.parentElement.closest('a, button, code, pre, summary, svg, h1, h2, h3, h4')
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+      });
+      const node = walker.nextNode();
+      if (!node) return;
+      const m = node.data.match(term.re);
+      const rest = node.splitText(m.index);
+      rest.splitText(m[0].length);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'term';
+      b.dataset.term = k;
+      b.textContent = m[0];
+      rest.replaceWith(b);
     });
-    // Keep the current section's link in view when the bar is narrower than its links.
-    const cur = links.find((a) => a.classList.contains('is-current'));
-    const box = bar.querySelector('.topbar__links');
-    if (cur && (cur.offsetLeft < box.scrollLeft || cur.offsetLeft + cur.offsetWidth > box.scrollLeft + box.clientWidth)) {
-      box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2;
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#termPop')) {
+      const more = e.target.closest('[data-term-open]');
+      pop.hidden = true;
+      if (more?.dataset.termOpen) {
+        document.querySelectorAll('#contract-sim details').forEach((d) => {
+          if (d.querySelector('summary').textContent.includes(more.dataset.termOpen)) d.open = true;
+        });
+      }
+      return;
     }
-  };
-  window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
-  mark();
-})();
+    const b = e.target.closest('.term');
+    if (!b) { pop.hidden = true; return; }
+    const term = TERMS[b.dataset.term];
+    pop.innerHTML = `<p>${esc(term.text)}</p><a href="${term.href}" data-term-open="${esc(term.open ?? '')}">See more →</a>`;
+    pop.hidden = false;
+    const r = b.getBoundingClientRect();
+    pop.style.left = `${Math.max(8, Math.min(r.left, document.documentElement.clientWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${r.bottom + window.scrollY + 6}px`;
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pop.hidden = true; });
+}
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -986,11 +1175,31 @@ async function renderVideoBt() {
     document.querySelectorAll('.muted-note').forEach((n) => { n.textContent = `Could not load the data (${err.message}).`; });
     return;
   }
-  renderMcpTools();
-  renderTables();
   renderLiveGallery();
+  renderTables();
   renderContract();
-  renderOoc();
+  renderBaselineModel();
+  const ex = state.catalog.explorer;
+  $('explorerLede').innerHTML = `Every tree from run ${ex.run} of every simulation cell (${ex.sim_trees} trees over 24 cells of 25 tasks),
+    with its task specification, the start state, each action the robot took and the evaluation. Each task also shows how many
+    of its ${ex.runs} runs succeeded. The ${ex.hw_trees} hardware trees (one run per task) are under Environment → Panther.`;
+  $('taskFilter').querySelector('[value="fail"]').textContent = `Failed in run ${ex.run}`;
+  $('taskFilter').querySelector('[value="success"]').textContent = `Succeeded in run ${ex.run}`;
   renderExplorer();
   renderVideoBt();
+  markTerms();
+  fetch('data/code.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    document.querySelectorAll('[data-code="mb"]').forEach((el) => { el.textContent = `, ${d.mb} MB`; });
+    document.querySelectorAll('[data-code="full"]').forEach((el) => {
+      el.textContent = ` (${d.mb} MB, ${d.files} files)`;
+    });
+  });
+  fetch('data/download.json').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    document.querySelectorAll('[data-download="mb"]').forEach((el) => { el.textContent = `, ${d.mb} MB`; });
+    document.querySelectorAll('[data-download="full"]').forEach((el) => {
+      el.textContent = ` (${d.mb} MB, ${d.files.toLocaleString('en-US')} files; ${d.unpacked_gb} GB unpacked)`;
+    });
+  });
 })();

@@ -1644,3 +1644,90 @@ section[id] { scroll-margin-top: calc(var(--topbar-h) + 12px); }
 .content-section--wide > .subsection-title, .content-section--xwide > .subsection-title { text-align: center; }
 .content-section--wide > .table-scroll.narrow { margin-left: auto; margin-right: auto; }
 .ooc-legend { justify-content: center; }
+
+/* ─── Suite100 explorer (v3) ─────────────────────────────────────────────── */
+.spec-nest { margin: 2px 0 2px 14px; padding-left: 8px; border-left: 2px solid var(--line); }
+.obtea-tries { margin: 4px 0 0; padding-left: 20px; }
+.obtea-tries li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.obtea-label { color: var(--muted); font-size: 0.78rem; }
+.obtea-feedback { color: var(--muted); font-size: 0.8rem; font-style: italic; }
+.obtea-error { color: var(--bad); font-size: 0.8rem; }
+#taskExtra .detail-section { margin-top: 14px; }
+.action-log { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+.action-log table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.action-log th { position: sticky; top: 0; background: #f5f5f3; text-align: left; padding: 5px 8px; font-weight: 600; }
+.action-log td { padding: 3px 8px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.action-log td:last-child { color: var(--muted); }
+.action-log tr.is-fail td { background: #fdf1f2; }
+.result-card__note ul { margin: 2px 0 0; padding-left: 16px; text-align: left; }
+.action-log td:nth-child(-n+4), .action-log th { white-space: nowrap; overflow-wrap: normal; }
+
+/* ─── Baseline action model ──────────────────────────────────────────────── */
+.bm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 14px 0; }
+.bm-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.bm-table th { text-align: left; padding: 7px 10px; border-bottom: 2px solid var(--ink); font-weight: 600; }
+.bm-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.6; }
+.bm-table code { white-space: nowrap; }
+.bm-notes { padding-left: 20px; }
+.bm-notes li { margin-bottom: 8px; line-height: 1.5; }
+.pending-note { padding: 14px 16px; border: 1px dashed var(--warn); border-radius: 8px; background: #fffaf0; color: var(--ink-2); }
+.suite-card p + p { margin-top: 6px; }
+.chip small { color: var(--muted); font-family: var(--font-sans); margin-left: 4px; }
+.skill-facts { margin-top: 6px; font-size: 0.82rem; color: var(--ink-2); }
+.contract-sub { margin: 14px 0 4px; font-size: 0.9rem; }
+.results-table tr.row-full td { font-weight: 600; }
+
+/* ─── Folded sections, results figure ────────────────────────────────────── */
+.content-section--fold { padding-top: 0; }
+.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); max-width: 900px; margin: 0 auto; }
+.fold[open] { max-width: none; padding-bottom: 18px; }
+.fold__summary { cursor: pointer; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; list-style-position: inside; }
+.fold__summary:hover { background: #f7f7f5; }
+.fold__title { font-family: var(--font-serif); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+.fold__hint { font-size: 0.82rem; color: var(--muted); }
+.fold[open] > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.fold[open] > .narrow { margin-left: auto; margin-right: auto; }
+.results-figure { margin: 0 auto 24px; max-width: 1100px; }
+.results-figure img { display: block; width: 100%; height: auto; }
+.results-figure figcaption { max-width: 900px; margin: 10px auto 0; font-size: 0.86rem; color: var(--ink-2); line-height: 1.5; }
+.live-card__event { font-size: 0.84rem; color: var(--warn); }
+
+/* ─── Expandable rows: a chevron that turns when open ─────────────────────── */
+.fold__summary, .contract-block__head, .gallery-group__head { cursor: pointer; list-style: none; }
+.fold__summary::-webkit-details-marker, .contract-block__head::-webkit-details-marker,
+.gallery-group__head::-webkit-details-marker { display: none; }
+.fold__summary::before, .contract-block__head::before, .gallery-group__head::before {
+  content: '›'; display: inline-block; flex: none; margin-right: 8px; color: var(--accent);
+  font-family: var(--font-sans); font-size: 1.35rem; font-weight: 700; line-height: 1; transition: transform .15s; }
+details[open] > .fold__summary::before, details[open] > .contract-block__head::before,
+details[open] > .gallery-group__head::before { transform: rotate(90deg); }
+.fold__summary { align-items: center; }
+.fold__summary::after { content: 'Show details'; margin-left: auto; font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+.fold[open] > .fold__summary::after { content: 'Hide'; }
+.fold:not([open]):hover { border-color: var(--accent); }
+
+/* ─── Side by side on wide screens, stacked otherwise ─────────────────────── */
+@media (min-width: 1150px) {
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start;
+    width: min(1400px, calc(100vw - 64px)); margin-left: calc((100% - min(1400px, calc(100vw - 64px))) / 2); }
+  .split > section.content-section { width: auto; max-width: none; margin-left: 0; margin-right: 0; }
+}
+
+/* ─── Tabs, clickable terms, way back ─────────────────────────────────────── */
+[hidden] { display: none !important; }
+body { padding-top: var(--topbar-h); }
+.topbar__links a { font-size: 0.86rem; }
+@media (max-width: 1280px) { .topbar__links { margin: 0 auto; } }
+.hero-section { padding: 36px 0 28px; }
+.hero-section__affil { margin-bottom: 18px; }
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline dotted var(--accent); text-underline-offset: 3px; }
+.term:hover { color: var(--accent); background: #eef3ef; }
+.term-pop { position: absolute; z-index: 60; width: min(300px, calc(100vw - 16px)); padding: 10px 14px;
+  background: var(--paper); border: 1px solid var(--accent); border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0,0,0,.14); font-size: 0.85rem; line-height: 1.5; }
+.term-pop p { margin-bottom: 4px; }
+.term-pop a { color: var(--accent); font-weight: 600; }
+.back-link { position: fixed; left: 16px; bottom: 16px; z-index: 55; cursor: pointer; padding: 9px 16px;
+  font: 600 0.85rem var(--font-sans); color: #fff; background: var(--accent); border: 0; border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.2); }
