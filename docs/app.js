@@ -7,7 +7,7 @@ const CATALOG_URL = 'data/catalog.json';
 
 const GALLERY = [
   {
-    title: 'Test tasks: outside the baseline’s scope (𝒞 vs LLM-OBTEA)',
+    title: 'Test tasks: beyond the baseline’s intended scope (𝒞 vs LLM-OBTEA)',
     desc: 'The same task, start state and skill-failure draws under both methods. On test tasks the baseline’s goal, a formula over the end state, cannot say what the command asks, or its action model has no rule for the recovery the task needs.',
     pairs: [
       { prompt: 'Find the snacks and place them on table_tabletop.', meta: 'Reactive · task 20 · the snacks are moved into the fridge right after the robot sees them', keys: ['r20_sonnet_mcore', 'r20_sonnet_obtea'] },
@@ -27,7 +27,7 @@ const GALLERY = [
   },
   {
     title: 'A control task: the same search, two tree shapes (𝒞 vs LLM-OBTEA)',
-    desc: 'A task the baseline is built to solve. Both methods search for the bread and deliver it; the trees differ in shape and size.',
+    desc: 'A task that suits the baseline. Both methods search for the bread and deliver it; the trees differ in shape and size.',
     pairs: [
       { prompt: 'Find the bread and place it on table_tabletop.', meta: 'Search · task 1 · control', keys: ['s01_sonnet_mcore', 's01_sonnet_obtea'] },
     ],
@@ -1034,13 +1034,13 @@ function renderBaselineModel() {
 // tab or a section (#results, #contract), so links and the Back button work.
 
 const TABS = {
-  overview: ['abstract', 'method', 'headline'],
+  overview: ['abstract', 'method', 'headline', 'bibtex'],
   walkthrough: ['walkthrough'],
   setup: ['setup', 'contract', 'baseline'],
   results: ['results', 'ooc'],
   demos: ['video', 'live'],
   explorer: ['explorer'],
-  code: ['code', 'bibtex'],
+  code: ['code'],
 };
 
 function tabOf(id) {
@@ -1113,9 +1113,9 @@ const TERMS = [
   { re: /\bLLM-OBTEA\b/, href: '#baseline',
     text: 'The hybrid symbolic–LLM baseline. An LLM turns the instruction into a logic goal, and a planner builds the tree from an action model.' },
   { re: /\bcontrol tasks?\b/i, href: '#setup',
-    text: 'Tasks 1–10 of each suite: the baseline’s goal language and action model can express them.' },
+    text: 'Tasks 1–10 of each suite: they suit the baseline’s action model and planner.' },
   { re: /\btest tasks?\b/i, href: '#setup',
-    text: 'Tasks 11–25 of each suite: outside what the baseline can express.' },
+    text: 'Tasks 11–25 of each suite: they extend beyond the baseline’s intended scope.' },
 ];
 
 function markTerms() {
