@@ -1061,7 +1061,8 @@ function showTab(tab) {
   const box = document.querySelector('.topbar__links');
   const cur = box.querySelector('.is-current');
   if (cur) box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2;
-  if (tab !== 'demos') document.querySelectorAll('video').forEach((v) => v.pause());
+  // A video keeps playing when its section is hidden, so stop those of the other tabs.
+  document.querySelectorAll('section[hidden] video').forEach((v) => v.pause());
   // Trees are sized to their box, which has no width while its tab is hidden.
   window.dispatchEvent(new Event('resize'));
 }

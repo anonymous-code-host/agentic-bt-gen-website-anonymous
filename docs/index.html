@@ -50,7 +50,7 @@
         This makes deployment brittle when an operator does not know which skills the robot can execute, how those skills are parameterized, or how the robot runtime software constrains valid BT structure.
         This paper proposes a contract-grounded BT synthesis architecture in which a coding agent queries a robot-side Model Context Protocol (MCP) server to retrieve an explicit contract consisting of a skill library, permitted BT operators, and optional BT composition templates, before synthesizing a BT for validation and execution.
         Non-expert operators therefore issue NL commands without knowledge of robot implementation details.
-        We evaluate two LLMs, a closed model (Sonnet 5) and a smaller open-source model (Gemma4:31b), across 100 simulated tasks in PyRoboSim and 14 tasks on a physical Husarion Panther robot and we compare against a hybrid symbolic-LLM baseline on control tasks it is built to solve and on test tasks outside its scope, including tasks whose world changes during execution.
+        We evaluate two LLMs, a closed model (Sonnet 5) and a smaller open-source model (Gemma4:31b), across 100 simulated tasks in PyRoboSim and 14 tasks on a physical Husarion Panther robot and we compare against a hybrid symbolic-LLM baseline on control tasks suited to it and on test tasks beyond its intended scope, including tasks whose world changes during execution.
         Results show that the contract is sufficient to synthesize valid BTs and that composition templates raise simulated task success by 30.1 (Sonnet) and 46.5 (Gemma) points.
         The hybrid baseline matches or exceeds our method on control tasks, but drops to 16.7% and 15.3% on test tasks, where ours holds 69.3% and 61.3%.
         The architecture transfers to physical hardware running a Nav2 stack opaque to both operator and agent.
@@ -332,9 +332,8 @@
         <img src="./suite100_outcomes.svg" alt="Stacked bars for each suite (Preference, Search, Reactive, Long-Horizon), method (LLM-OBTEA, contract without rootstocks, full contract) and split (control, test), for Sonnet 5 and Gemma4:31b: the percent of task-runs ending in success, goal mismatch, runtime failure or never valid, with Valid@1 beside each method.">
         <figcaption>
           <strong>PyRoboSim Suite100 success rates</strong>, in percent of task-runs (mean ± sd over 10 runs).
-          Each suite has 25 tasks: <em>Control</em> (tasks 1–10) are tasks the LLM-OBTEA baseline is
-          constructed to solve; <em>Test</em> (tasks 11–25) fall outside its scope. Each task-run is
-          counted in exactly one outcome; a narrow segment shows its mean only, or no label.
+          Each suite has 25 tasks: <em>Control</em> tasks (1–10) suit the action model and planner of
+          the LLM-OBTEA baseline; <em>Test</em> tasks (11–25) extend beyond its intended scope.
           <em>Valid@1</em> is the percent of first submissions that pass the validation gate; VbC: valid
           by construction, as every BT that LLM-OBTEA returns is.
         </figcaption>
@@ -468,10 +467,14 @@
     </section>
 
     <!-- ─── SUBMISSION VIDEO ─────────────────────────────────────────────────── -->
-    <section class="content-section" id="walkthrough">
+    <section class="content-section content-section--wide" id="walkthrough">
       <h2 class="section-title">Video</h2>
-      <p class="section-lede">A short video summary of the paper.</p>
-      <p class="pending-note"><strong>Coming soon!</strong></p>
+      <div class="video-wrap">
+        <video controls controlslist="nodownload" preload="metadata" playsinline poster="./data/supporting_video.jpg">
+          <source src="./data/supporting_video.mp4" type="video/mp4">
+          Your browser does not play MP4 video.
+        </video>
+      </div>
     </section>
 
     <!-- ─── OOC10 ────────────────────────────────────────────────────────────── -->
