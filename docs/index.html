@@ -150,12 +150,24 @@
 
       <h3 class="subsection-title">Suite100</h3>
       <p class="section-lede">
-        Four suites of 25 tasks each, all in one PyRoboSim world. Each suite is split by what the
-        hybrid baseline, LLM-OBTEA, can express: tasks 1–10 are <em>control</em> tasks, which it
-        can, and tasks 11–25 are <em>test</em> tasks, which it cannot. In Preference, Search and
-        Long-Horizon, a task is control if one goal captures the whole command. In Reactive every
-        task has a valid goal, so a task is control if the baseline's own rules can recover from
-        the change.
+        Four suites of 25 tasks each, all in one PyRoboSim world. Each suite is split by the
+        intended scope of the hybrid baseline, LLM-OBTEA: tasks 1–10 are <em>control</em> tasks,
+        which suit the baseline's action model and planner, and tasks 11–25 are <em>test</em>
+        tasks, which extend beyond that scope.
+      </p>
+      <p class="section-lede">
+        In LLM-OBTEA, an LLM turns a task command into a symbolic goal for the final world state,
+        and a planner builds a BT that reaches it. In Preference, Search and Long-Horizon, a task
+        is control if one goal captures the whole command. In Reactive, a task is control if the
+        baseline can recover from a mid-run change by repeating a step already in its BT.
+      </p>
+      <p class="section-lede">
+        LLM-OBTEA suits the control tasks because its planner works backward from an end goal, a
+        formula of literals such as <code>On(soda,desk)</code>, and each control command can be
+        written as one. It falls short on the test tasks because a goal holds only the end state,
+        must name its objects and places in advance, and limits recovery to the planned rules.
+        These are limits of LLM-OBTEA as published, with our
+        <a href="#baseline">action model</a>, not of hybrid planning in general.
       </p>
       <div class="suite-grid">
         <div class="suite-card">
@@ -235,10 +247,8 @@
     </section>
 
     <!-- ─── BASELINE ACTION MODEL ────────────────────────────────────────────── -->
-    <section class="content-section content-section--wide content-section--fold" id="baseline">
-      <details class="fold" id="baselineFold">
-      <summary class="fold__summary"><span class="fold__title">Baseline action model (LLM-OBTEA)</span>
-        <span class="fold__hint">the planner's entities, predicates and six action schemas</span></summary>
+    <section class="content-section content-section--wide" id="baseline">
+      <h2 class="section-title">Baseline Action Model (LLM-OBTEA)</h2>
       <p class="section-lede narrow">
         LLM-OBTEA plans over a symbolic action model. The model released with the original
         implementation is written for a cafe robot with a navigate-to-object skill, which
@@ -288,7 +298,6 @@
       <details class="raw-block narrow">
         <summary id="bmGroundedSummary">All grounded actions</summary>
         <pre id="bmGrounded" class="pre-code"></pre>
-      </details>
       </details>
     </section>
 
