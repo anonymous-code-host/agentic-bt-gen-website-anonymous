@@ -211,7 +211,7 @@
         <div><dt>Seeds</dt><dd>Run <em>k</em> of a task uses the same simulator seed for every method and model, so all of them face the same start state and the same random stream of skill failures. Seeds whose start state already meets the goal, or makes the task impossible, are skipped.</dd></div>
         <div><dt>Objects</dt><dd>In each suite, 20 tasks involve one object and 5 involve up to two.</dd></div>
         <div><dt>Task checks</dt><dd>Each task was checked with a hand-written reference BT, which had to complete the task. To rule out tasks that a fixed script solves, each reference plan was also replayed without its checks from 20 other start states; no plan succeeded on more than 11.</dd></div>
-        <div><dt>Execution</dt><dd>PyRoboSim with PyTrees and BTs in py_trees' XML format. During execution, condition checks can read four values that the runtime refreshes after every action: the robot's location, the category of the held object, the categories of objects at the robot's location, and the open containers. Each task's time limit is five times its slowest reference run, and at least 90 s.</dd></div>
+        <div><dt>Execution</dt><dd><a href="https://github.com/sea-bass/pyrobosim/releases/tag/5.0.1">PyRoboSim 5.0.1</a> with PyTrees (<a href="https://github.com/splintered-reality/py_trees/commit/49bcffd069afa2b7bd9ca7b0e7312f5cbb3640bd">py_trees commit <code>49bcffd</code></a>) and BTs in py_trees' XML format. During execution, condition checks can read four values that the runtime refreshes after every action: the robot's location, the category of the held object, the categories of objects at the robot's location, and the open containers. Each task's time limit is five times its slowest reference run, and at least 90 s.</dd></div>
       </dl>
 
       <h3 class="subsection-title">Models and repetitions</h3>
@@ -250,8 +250,9 @@
     <section class="content-section content-section--wide" id="baseline">
       <h2 class="section-title">Baseline Action Model (LLM-OBTEA)</h2>
       <p class="section-lede narrow">
-        LLM-OBTEA plans over a symbolic action model. The model released with the original
-        implementation is written for a cafe robot with a navigate-to-object skill, which
+        LLM-OBTEA plans over a symbolic action model. The model released with the
+        <a href="https://github.com/DIDS-EI/LLM-OBTEA/tree/52c52267b74b63db8e4003d0228b0819884f1e9f">original
+        implementation</a> (commit <code>52c5226</code>) is written for a cafe robot with a navigate-to-object skill, which
         PyRoboSim does not have. The baseline here therefore plans over the model below: one
         action schema for each of the six skills in the robot contract, the same skills our
         method composes. The planner is given no object locations.
@@ -532,6 +533,11 @@
         The download holds code only. Every generated BT, result and log is in the data download.
         The hardware robot's software is not included.
       </p>
+      <h3 class="subsection-title">Simulator and BT library versions</h3>
+      <dl class="setup-list">
+        <div><dt>PyRoboSim</dt><dd>Release <a href="https://github.com/sea-bass/pyrobosim/releases/tag/5.0.1"><strong>5.0.1</strong></a>, with its code unmodified (<code>pip install pyrobosim==5.0.1</code>). The replay videos on this page also use a small recording module that is not in the download.</dd></div>
+        <div><dt>PyTrees</dt><dd>py_trees at development commit <a href="https://github.com/splintered-reality/py_trees/commit/49bcffd069afa2b7bd9ca7b0e7312f5cbb3640bd"><code>49bcffd</code></a> (4 November 2026). It reports version 2.6.0 but is newer than that release, and has two changes our XML trees need (pull requests <a href="https://github.com/splintered-reality/py_trees/pull/519">519</a> and <a href="https://github.com/splintered-reality/py_trees/pull/523">523</a>). Installing the code download fetches this exact commit.</dd></div>
+      </dl>
     </section>
 
     <!-- ─── BIBTEX ───────────────────────────────────────────────────────────── -->
